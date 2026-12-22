@@ -65,6 +65,13 @@ dl_passwall() {
     echo "Downloading Passwall packages ($PKG_EXT)"
     if [ -n "$passwall_file_down" ]; then
         wget "$passwall_file_down" -nv -P packages
+        # 25.12 asset is "25.12%2B_luci-app-passwall-<ver>.apk"; apk index expects the plain
+        # "luci-app-passwall-<ver>.apk" filename, so strip the URL-encoded branch prefix.
+        local f
+        for f in packages/*%2B_*.apk; do
+            [ -e "$f" ] || continue
+            mv "$f" "packages/${f##*%2B_}"
+        done
     else
         echo "Failed to resolve passwall luci-app asset; using 24.10 fallback"
         wget "https://github.com/Openwrt-Passwall/openwrt-passwall/releases/download/26.4.3-1/23.05-24.10_luci-app-passwall_26.4.3-r1_all.ipk" -nv -P packages
