@@ -126,7 +126,8 @@ env:
 jobs:
   Generate:
     name: amlogic-${{ inputs.target }}-${{ inputs.release_branch }}-${{ inputs.tunnel }}
-    runs-on: ubuntu-22.04
+    # ubuntu-latest (24.04) needed: ophub action uses `cp --update=none` (coreutils >= 9.3)
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checking Tunnel Option

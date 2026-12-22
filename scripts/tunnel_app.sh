@@ -29,8 +29,10 @@ nikki_file="nikki_${ARCH_3}-openwrt-$CURVER"
 nikki_file_down="$(curl -s "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep "browser_download_url" | grep -oE "https.*${nikki_file}.*\.tar\.gz" | head -n 1)"
 
 # passwall (25.12+ ships .apk; 24.10 and below ship .ipk)
+# NOTE: 25.12 asset name is "25.12%2B_luci-app-passwall-...apk" (+ is URL-encoded), so match on
+# the plain "luci-app-passwall" prefix and let the extension filter pick the right one.
 if [ "$CURMAJOR" == "25" ]; then
-    passwall_file="25.12+_luci-app-passwall"
+    passwall_file="luci-app-passwall"
 else
     passwall_file="23.05-24.10_luci-app-passwall"
 fi
