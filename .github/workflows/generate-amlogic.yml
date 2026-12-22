@@ -128,6 +128,8 @@ jobs:
     name: amlogic-${{ inputs.target }}-${{ inputs.release_branch }}-${{ inputs.tunnel }}
     # ubuntu-latest (24.04) needed: ophub action uses `cp --update=none` (coreutils >= 9.3)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checking Tunnel Option
@@ -391,7 +393,7 @@ jobs:
             mv "$file" "Action_$(basename "$file" .tar.gz)_$TUNNEL$([ "$REVISION_TAG" == "true" ] && echo _rev).tar.gz"
           done
 
-          if wget -q "https://github.com/xuniversal/xversal-owrt/releases/download/amlogic-${{ env.openwrt_board }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums"; then
+          if wget -q "https://github.com/cngreenapple/xversal-owrt/releases/download/amlogic-${{ env.openwrt_board }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums"; then
             rm -f *.sha && sha256sum *.gz >> sha256sums
           else
             rm -f *.sha && sha256sum *.gz > sha256sums
@@ -418,7 +420,7 @@ jobs:
         uses: svenstaro/upload-release-action@v2
         if: ${{ steps.prep_upload.outputs.status }} == 'success' && !cancelled()
         with:
-          repo_token: ${{ secrets.OWRT_TOKEN }}
+          repo_token: ${{ github.token }}
           file_glob: true
           file: ${{ env.PACKAGED_OUTPUTPATH }}/*
           asset_name: ${{ github.event.repository.name }}-${{ github.sha }}
@@ -427,14 +429,14 @@ jobs:
           overwrite: true
           prerelease: ${{ env.PRE_RELEASE }}
           body: |
-            ![GitHub Downloads](https://img.shields.io/github/downloads/xuniversal/xversal-owrt/${{ env.RELEASE_TAG }}/total?style=for-the-badge&logo=Openwrt)
+            ![GitHub Downloads](https://img.shields.io/github/downloads/cngreenapple/xversal-owrt/${{ env.RELEASE_TAG }}/total?style=for-the-badge&logo=Openwrt)
 
             ### ${{ env.BASE }}-${{ env.BRANCH }} Image Build
             **Build Time**: ${{ env.DATETIME }}
 
             ${{ steps.changelog.outputs.CHANGELOG }}
 
-            See [README](https://github.com/xuniversal/xversal-owrt?tab=readme-ov-file#firmware-details) for device features and instructions.
+            See [README](https://github.com/cngreenapple/xversal-owrt?tab=readme-ov-file#firmware-details) for device features and instructions.
 
             **Default Settings**
             - IP: `192.168.1.1`

@@ -118,6 +118,8 @@ jobs:
     needs: prebuild
     runs-on: ubuntu-latest
     name: "${{ matrix.target }}; ${{ inputs.tunnel }}"
+    permissions:
+      contents: write
     
     strategy:
       fail-fast: false
@@ -288,7 +290,7 @@ jobs:
             rm -rf bin/targets/"$TARGET_SYSTEM"/*.{json,manifest,bin,*-rootfs*,*factory*,sha256sums}
             for file in bin/targets/"$TARGET_SYSTEM"/*-"$TARGET_NAME"-*.img.gz; do mv "$file" compiled_images/Action_$(basename "$file" .img.gz)$( echo "_$TUNNEL" )_$DATE$([ "$REVISION_TAG" == "true" ] && echo _rev).img.gz; done
           fi
-          if wget -q https://github.com/xuniversal/xversal-owrt/releases/download/${{ env.PROFILE }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums; then
+          if wget -q https://github.com/cngreenapple/xversal-owrt/releases/download/${{ env.PROFILE }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums; then
              sha256sum compiled_images/Action_*.img.gz >> compiled_images/sha256sums
           else
              sha256sum compiled_images/Action_*.img.gz > compiled_images/sha256sums
@@ -321,7 +323,7 @@ jobs:
         uses: svenstaro/upload-release-action@v2
         if: github.event.inputs.upload-artifacts == 'false'
         with:
-          repo_token: ${{ secrets.OWRT_TOKEN }}
+          repo_token: ${{ github.token }}
           file_glob: true
           file: ${{ env.WORKING_DIR }}/compiled_images//*
           asset_name: ${{ github.event.repository.name }}-${{ github.sha }}
@@ -330,13 +332,13 @@ jobs:
           overwrite: true
           prerelease: ${{ env.PRE_RELEASE }}
           body: |
-            ![GitHub Downloads (all assets, specific tag)](https://img.shields.io/github/downloads/xuniversal/xversal-owrt/${{ env.RELEASE_TAG }}/total?style=for-the-badge&logo=Openwrt)
+            ![GitHub Downloads (all assets, specific tag)](https://img.shields.io/github/downloads/cngreenapple/xversal-owrt/${{ env.RELEASE_TAG }}/total?style=for-the-badge&logo=Openwrt)
             ### Action ${{ env.BASE }}-${{ env.BRANCH }} Image information
             Build date: ${{ env.DATETIME }}
             
             ${{ steps.changelog.outputs.CHANGELOG }}
             
-            See [here](https://github.com/xuniversal/xversal-owrt?tab=readme-ov-file#firmware-details) for more detail feature and other information.
+            See [here](https://github.com/cngreenapple/xversal-owrt?tab=readme-ov-file#firmware-details) for more detail feature and other information.
             - Default IP: 192.168.1.1
             - Default username: root
             - Default password: root
