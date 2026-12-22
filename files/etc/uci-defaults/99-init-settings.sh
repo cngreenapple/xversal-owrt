@@ -2,6 +2,15 @@
 
 exec > /root/setup.log 2>&1
 
+# pkg_installed <name>: works on both opkg (<=24.10) and apk (25.12+)
+pkg_installed() {
+  if command -v apk >/dev/null 2>&1; then
+    apk info -e "$1" >/dev/null 2>&1
+  else
+    opkg list-installed 2>/dev/null | grep -q "^$1 "
+  fi
+}
+
 # dont remove!
 echo "Installed Time: $(date '+%A, %d %B %Y %T')"
 echo "###############################################"
@@ -16,7 +25,7 @@ elif grep -q "OpenWrt" /etc/openwrt_release; then
   sed -i "s/\(DISTRIB_DESCRIPTION='OpenWrt [0-9]*\.[0-9]*\.[0-9]*\).*'/\1'/g" /etc/openwrt_release
   echo Branch version: "$(grep 'DISTRIB_DESCRIPTION=' /etc/openwrt_release | awk -F"'" '{print $2}')"
 fi
-echo "Tunnel Installed: $(opkg list-installed | grep -e luci-app-openclash -e luci-app-neko -e luci-app-passwall | awk '{print $1}' | tr '\n' ' ')"
+echo "Tunnel Installed: $( (command -v apk >/dev/null 2>&1 && apk info 2>/dev/null || opkg list-installed 2>/dev/null) | grep -e luci-app-openclash -e luci-app-neko -e luci-app-passwall | awk '{print $1}' | tr '\n' ' ')"
 echo "###############################################"
 
 # Set login root password
@@ -99,7 +108,11 @@ fi
 
 # custom repo and Disable opkg signature check
 echo "Setup custom repo using MyOPKG Repo"
-if grep -qE '^VERSION_ID="21' /etc/os-release; then
+# ponytail: 25.12 uses apk; third-party feeds (lrdrdn/kiddin9) still ship .ipk, which apk cannot use.
+# Skip custom repo on 25.12 to avoid a broken feed. Add apk repos only when a .adb feed is validated.
+if grep -qE '^VERSION_ID="25' /etc/os-release; then
+  echo "OpenWrt 25.12+ (apk): skipping custom .ipk repo, unsupported by apk."
+elif grep -qE '^VERSION_ID="21' /etc/os-release; then
   sed -i 's/option check_signature/# option check_signature/g' /etc/opkg.conf
   echo "src/gz custom_generic https://raw.githubusercontent.com/lrdrdn/my-opkg-repo/21.02/generic" >> /etc/opkg/customfeeds.conf
   echo "src/gz custom_arch https://raw.githubusercontent.com/lrdrdn/my-opkg-repo/21.02/$(grep "OPENWRT_ARCH" /etc/os-release | awk -F '"' '{print $2}')" >> /etc/opkg/customfeeds.conf
@@ -191,7 +204,7 @@ chmod +x /usr/bin/mount_hdd
 
 
 # configurating openclash
-if opkg list-installed | grep luci-app-openclash > /dev/null; then
+if pkg_installed luci-app-openclash; then
   echo "Openclash Detected!"
   echo "Start Patch YACD and Openclash Core"
   if [ -d "/usr/share/openclash/ui/yacd.new" ]; then
@@ -217,7 +230,7 @@ else
 fi
 
 # configurating neko
-if opkg list-installed | grep luci-app-neko > /dev/null; then
+if pkg_installed luci-app-neko; then
   chmod +x /etc/neko/core/mihomo
 fi
 

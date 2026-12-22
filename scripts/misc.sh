@@ -10,7 +10,8 @@ if [[ "$BASE" == "openwrt" ]]; then
     sed -i '/# setup misc settings/ a\mv \/www\/luci-static\/resources\/view\/status\/include\/29_temp.js \/www\/luci-static\/resources\/view\/status\/include\/17_temp.js' files/etc/uci-defaults/99-init-settings.sh
 elif [[ "$BASE" == "immortalwrt" ]]; then
     echo "$BASE"
-    if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "23" ] && "$PROFILE" == "rpi-4" ]]; then
+    # local oled .ipk only for <=24.10; 25.12 uses apk from repo
+    if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "23" ] && [ "$PROFILE" == "rpi-4" ]; then
         cp packages/luci-app-oled_1.0_all.ipk files/root/luci-app-oled_1.0_all.ipk
         sed -i '/# setup misc settings/ a\rm /root/luci-app-oled_1.0_all.ipk' files/etc/uci-defaults/99-init-settings.sh
         sed -i '/# setup misc settings/ a\opkg install /root/luci-app-oled_1.0_all.ipk --force-downgrade' files/etc/uci-defaults/99-init-settings.sh

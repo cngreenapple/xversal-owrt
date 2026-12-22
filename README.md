@@ -17,6 +17,10 @@ Using [Builder](https://github.com/Revincx/MyWrtBuilder) from Revincx as a sourc
 ### How To
 Select for using Official OpenWrt or ImmortalWrt as a source base and branch version with just one click!
 
+Supported branches: OpenWrt 21.02.7 / 23.05.7 / 24.10.8 / 25.12.7 / snapshots and ImmortalWrt 21.02.7 / 23.05.7 / 24.10.7 / 25.12.2 / snapshots.
+
+> Note: OpenWrt 25.12+ uses the `apk` package manager (`.apk`), while 24.10 and older use `opkg` (`.ipk`). Third-party `.ipk` feeds are skipped on 25.12.
+
 You can also edit the package you want by simply edit "make-build.sh" file!
 
 Want to use custom .ipk packages or custom files?
@@ -26,5 +30,5 @@ Please read instruction given.
 
 ### Firmware details
 Login info
-* 192.168.9.1 | user: root | password: root
-* SSID: OpenWRT or Openwrt_5GHz | password: openwrt2024
+* 192.168.1.1 | user: root | password: root
+* SSID: OpenWRT or OpenWRT_5GHz | password: openwrt2024

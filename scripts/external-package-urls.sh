@@ -2,63 +2,50 @@
 # This script for custom download the latest packages version from snapshots/stable repo's url and github releases.
 # Put file name and url base.
 
+# OpenWrt 25.12+ uses apk (.apk); 24.10 and older use opkg (.ipk).
+# Package sources below are split into files1_ipk / files1_apk accordingly.
+CURMAJOR="$(echo "$BRANCH" | cut -d'.' -f1)"
+if [ "$CURMAJOR" == "25" ]; then PKG_EXT="apk"; else PKG_EXT="ipk"; fi
+
 # Download packages from official snapshots, stable repo's urls and custom repo's.
 {
-files1=(
-    #"luci-proto-modemmanager|https://downloads.openwrt.org/snapshots/packages/$ARCH_3/luci"
-    #"luci-proto-mbim|https://downloads.openwrt.org/snapshots/packages/$ARCH_3/luci"
-    #"modemmanager|https://downloads.openwrt.org/snapshots/packages/$ARCH_3/packages"
-    #"libmbim|https://downloads.openwrt.org/snapshots/packages/$ARCH_3/packages"
-    #"libqmi|https://downloads.openwrt.org/snapshots/packages/$ARCH_3/packages"
-    #"sms-tool|https://downloads.openwrt.org/snapshots/packages/$ARCH_3/packages"
+files1_ipk=(
     "luci-proto-modemmanager|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/luci"
     "luci-proto-mbim|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/luci"
-    "modemmanager|https://downloads.openwrt.org/releases/p$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
+    "modemmanager|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
     "libmbim|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
     "libqmi|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
-    "dns2tcp|https://downloads.immortalwrt.org/releases/24.10.0/packages/$ARCH_3/packages"
-    "luci-app-ramfree|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    "nikki|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    "luci-app-nikki|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
+    "dns2tcp|https://downloads.immortalwrt.org/releases/24.10.7/packages/$ARCH_3/packages"
+    "luci-app-ramfree|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
+    "nikki|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
+    "luci-app-nikki|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
     "luci-app-argon-config|https://downloads.immortalwrt.org/releases/packages-24.10/$ARCH_3/luci"
     "luci-theme-argon|https://downloads.immortalwrt.org/releases/packages-24.10/$ARCH_3/luci"
     "sms-tool|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
-    "luci-app-diskman|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    "luci-app-disks-info|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    "internet-detector|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/packages"
-    "luci-app-internet-detector|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    "internet-detector-mod-modem-restart|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/packages"
-    "luci-app-netspeedtest|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    "luci-app-temp-status|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    "luci-app-cpu-status-mini|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    "luci-app-log-viewer|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/luci"
-    
-    #"libuci20250120|https://fantastic-packages.github.io/packages/releases/24.10/packages/aarch64_generic/base"
-
-    #"sms-tool|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-diskman|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-disks-info|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"internet-detector|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-internet-detector|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"internet-detector-mod-modem-restart|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-netspeedtest|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-temp-status|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-cpu-status-mini|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    #"luci-app-log-viewer|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    
-    #
-    #"luci-app-cpu-status-mini|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    #"luci-app-diskman|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    #"luci-app-disks-info|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    #"luci-app-log-viewer|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    #"luci-app-temp-status|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    #"luci-app-internet-detector|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    #"internet-detector|https://fantastic-packages.github.io/packages/releases/releases/24.10/packages/$ARCH_3/packages"
-    #"internet-detector-mod-modem-restart|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/packages"
-    #"luci-app-netspeedtest|https://fantastic-packages.github.io/packages/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/luci"
+    "luci-app-diskman|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
+    "luci-app-disks-info|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
+    "internet-detector|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/packages"
+    "luci-app-internet-detector|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
+    "internet-detector-mod-modem-restart|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/packages"
+    "luci-app-netspeedtest|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
+    "luci-app-temp-status|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
+    "luci-app-cpu-status-mini|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
+    "luci-app-log-viewer|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
     "python3-speedtest-cli|https://downloads.openwrt.org/releases/packages-$(echo "$BRANCH" | cut -d'.' -f1-2)/$ARCH_3/packages"
     "librespeed-go|https://downloads.openwrt.org/releases/packages-$(echo "$BRANCH" | cut -d'.' -f1-2)/$ARCH_3/packages"
 )
+
+# 25.12+ apk sources: third-party feeds (kiddin9/lrdrdn/fantastic) ship .ipk only, so nothing to
+# download here. Packages available as .apk come from official 25.12 feeds (handled by the builder)
+# and GitHub releases (handled in files2 below). Keep this array empty unless an .apk feed is added.
+files1_apk=(
+)
+
+if [ "$PKG_EXT" == "apk" ]; then
+    files1=("${files1_apk[@]}")
+else
+    files1=("${files1_ipk[@]}")
+fi
 
 echo "###########################################################"
 echo "Downloading packages from official repo's and custom repo's"
@@ -67,7 +54,7 @@ echo "#"
 for entry in "${files1[@]}"; do
     IFS="|" read -r filename1 base_url <<< "$entry"
     echo "Processing file: $filename1"
-    file_urls=$(curl -sL "$base_url" | grep -oE "${filename1}_[0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+    file_urls=$(curl -sL "$base_url" | grep -oE "${filename1}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
     for file_url in $file_urls; do
         if [ ! -z "$file_url" ]; then
             echo "Downloading $file_url"
@@ -90,20 +77,33 @@ if [ "$TYPE" == "AMLOGIC" ]; then
     files2+=("luci-app-amlogic|https://api.github.com/repos/ophub/luci-app-amlogic/releases/latest")
 fi
 
-# Tambahkan semua paket lainnya
-files2+=(
-    "luci-app-adguardhome|https://api.github.com/repos/kongfl888/luci-app-adguardhome/releases/latest"
-    "luci-app-sms-tool-js|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    "luci-app-modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
-    "modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
-    "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
-    "luci-app-3ginfo-lite|https://dl.openwrt.ai/releases/24.10/packages/$ARCH_3/kiddin9"
-    "luci-app-netmonitor|https://api.github.com/repos/rtaserver/rta-packages/releases"
-    "luci-app-base64|https://api.github.com/repos/rtaserver/rta-packages/releases"
-    "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
-    "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
-    "luci-app-rakitanmanager|https://api.github.com/repos/rtaserver/RakitanManager/releases/latest"
-)
+if [ "$PKG_EXT" == "apk" ]; then
+    # 25.12+ apk: only repos that publish .apk assets
+    files2+=(
+        "luci-app-sms-tool-js|https://api.github.com/repos/4IceG/luci-app-sms-tool-js/releases/latest"
+        "luci-app-3ginfo-lite|https://api.github.com/repos/4IceG/luci-app-3ginfo-lite/releases/latest"
+        "luci-app-modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
+        "modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
+        "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
+        "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
+        "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
+    )
+else
+    # 24.10 and older ipk
+    files2+=(
+        "luci-app-adguardhome|https://api.github.com/repos/kongfl888/luci-app-adguardhome/releases/latest"
+        "luci-app-sms-tool-js|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
+        "luci-app-modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
+        "modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
+        "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
+        "luci-app-3ginfo-lite|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
+        "luci-app-netmonitor|https://api.github.com/repos/rtaserver/rta-packages/releases"
+        "luci-app-base64|https://api.github.com/repos/rtaserver/rta-packages/releases"
+        "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
+        "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
+        "luci-app-rakitanmanager|https://api.github.com/repos/rtaserver/RakitanManager/releases/latest"
+    )
+fi
 
 echo "###########################################################"
 echo "Downloading packages from all sources (GitHub & Repos)"
@@ -117,11 +117,14 @@ for entry in "${files2[@]}"; do
     echo "Processing file: $filename2"
 
     if [[ "$base_url" == *"api.github.com"* ]]; then
-        # Source: GitHub API
-        file_url=$(curl -s "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+        # Source: GitHub API (match both .ipk and .apk, prefer apk on 25.12+)
+        file_url=$(curl -s "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+        if [ -z "$file_url" ] && [ "$PKG_EXT" == "apk" ]; then
+            file_url=$(curl -s "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+        fi
     else
         # Source: Official/custom repo
-        latest_file=$(curl -sL "$base_url" | grep -oE "${filename2}_[0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+        latest_file=$(curl -sL "$base_url" | grep -oE "${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
         file_url="${base_url%/}/$latest_file"
     fi
 

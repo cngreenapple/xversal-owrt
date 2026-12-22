@@ -1,78 +1,109 @@
 #!/bin/bash
 
+# ponytail: CURVER derived from BRANCH; upgrade to full apk support only when all tunnel cores ship .apk
+CURVER="$(echo "$BRANCH" | cut -d'.' -f1-2)"
+CURMAJOR="$(echo "$BRANCH" | cut -d'.' -f1)"
+# 25.12+ OpenWrt uses apk; 24.10 and below use ipk
+if [ "$CURMAJOR" == "25" ]; then PKG_EXT="apk"; else PKG_EXT="ipk"; fi
+
+gh_asset() {
+    # $1 repo, $2 asset name prefix, $3 preferred ext
+    local repo="$1" prefix="$2" ext="${3:-$PKG_EXT}"
+    curl -s "https://api.github.com/repos/$repo/releases/latest" \
+        | grep -oE '"browser_download_url": *"[^"]*"' \
+        | sed 's/"browser_download_url": *//' \
+        | sed 's/"//g' \
+        | grep -F "$prefix" \
+        | grep -E "\.${ext}(\$|-)" \
+        | head -n 1
+}
+
 # openclash
-openclash_api="https://api.github.com/repos/vernesong/OpenClash/releases"
-openclash_file="luci-app-openclash"
-openclash_file_down="$(curl -s ${openclash_api} | grep "browser_download_url" | grep -oE "https.*${openclash_file}.*.ipk" | head -n 1)"
+openclash_file_down="$(gh_asset vernesong/OpenClash luci-app-openclash)"
 
-# neko
-neko_api="https://api.github.com/repos/nosignals/neko/releases"
-neko_file="luci-app-neko"
-neko_file_down="$(curl -s https://api.github.com/repos/nosignals/neko/releases/latest | jq -r '.assets[] | select(.name | endswith("_23_05.ipk")) | .browser_download_url')"
+# neko (latest release ships both _21_02 and _23_05 variants)
+neko_file_down="$(gh_asset nosignals/neko luci-app-neko)"
 
-# nkki
-nikki_api="https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases"
-nikki_file="nikki_${ARCH_3}-openwrt-${CURVER}"
-nikki_file_down=$(curl -s "${nikki_api}" | grep "browser_download_url" | grep -oE "https.*${nikki_file_down}.*.tar.gz" | head -n 1)
+# nikki (per-arch tarball, no _all variant)
+nikki_file="nikki_${ARCH_3}-openwrt-$CURVER"
+nikki_file_down="$(curl -s "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep "browser_download_url" | grep -oE "https.*${nikki_file}.*\.tar\.gz" | head -n 1)"
 
-# passwall
-passwall_api="https://api.github.com/repos/Openwrt-Passwall/openwrt-passwall/releases"
-passwall_file="passwall_packages_ipk_$ARCH_3.zip"
-passwall_file_down="$(curl -s ${passwall_api} | grep "browser_download_url" | grep -oE "https.*${passwall_file}" | head -n 1)"
-passwall_ipk="https://github.com/Openwrt-Passwall/openwrt-passwall/releases/download/26.4.3-1/23.05-24.10_luci-app-passwall_26.4.3-r1_all.ipk"  
+# passwall (25.12+ ships .apk; 24.10 and below ship .ipk)
+if [ "$CURMAJOR" == "25" ]; then
+    passwall_file="25.12+_luci-app-passwall"
+else
+    passwall_file="23.05-24.10_luci-app-passwall"
+fi
+passwall_file_down="$(gh_asset Openwrt-Passwall/openwrt-passwall "$passwall_file")"
+
+# passwall companion packages feed (sourceforge, per-branch)
+passwall_base="https://master.dl.sourceforge.net/project/openwrt-passwall-build/releases/packages-$CURVER/$ARCH_3"
+passwall_pkgs=(chinadns-ng dns2tcp dns2socks ipt2socks microsocks tcping xray-plugin)
+
+# resolve exact versioned filenames from the sourceforge index (apk names use -version, ipk use _version)
+resolve_passwall_pkgs() {
+    local idx url name
+    idx=$(curl -sL "https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-$CURVER/$ARCH_3/passwall_packages/")
+    passwall_ipk_packages=()
+    for name in "${passwall_pkgs[@]}"; do
+        if [ "$PKG_EXT" == "apk" ]; then
+            url=$(echo "$idx" | grep -oE "$name-[0-9][^\"<]*\.apk" | sort -V | tail -n 1)
+        else
+            url=$(echo "$idx" | grep -oE "$name_[0-9][^\"<]*\.ipk" | sort -V | tail -n 1)
+        fi
+        if [ -n "$url" ]; then
+            passwall_ipk_packages+=("$passwall_base/passwall_packages/$url")
+        else
+            echo "Warning: passwall package [$name] not found in $CURVER feed"
+        fi
+    done
+}
+
+dl_passwall() {
+    echo "Downloading Passwall packages ($PKG_EXT)"
+    if [ -n "$passwall_file_down" ]; then
+        wget "$passwall_file_down" -nv -P packages
+    else
+        echo "Failed to resolve passwall luci-app asset; using 24.10 fallback"
+        wget "https://github.com/Openwrt-Passwall/openwrt-passwall/releases/download/26.4.3-1/23.05-24.10_luci-app-passwall_26.4.3-r1_all.ipk" -nv -P packages
+    fi
+    resolve_passwall_pkgs
+    local p
+    for p in "${passwall_ipk_packages[@]}"; do
+        wget "$p" -nv -P packages || echo "Skipping missing passwall package: $(basename "$p")"
+    done
+}
 
 if [ "$1" == "openclash" ]; then
     echo "Downloading Openclash packages"
-    wget ${openclash_file_down} -nv -P packages
+    wget "${openclash_file_down}" -nv -P packages
 elif [ "$1" == "neko" ]; then
     echo "Downloading Neko packages"
     wget "${neko_file_down}" -nv -P packages
 elif [ "$1" == "passwall" ]; then
-    echo "Downloading Passwall packages ipk"
-    wget "$passwall_file_down" -nv -P packages
-    wget "$passwall_ipk" -nv -P packages
-    wget "${passwall_ipk_packages[@]}" -nv -P packages
-    unzip -qq packages/"$passwall_file" -d packages && rm packages/"$passwall_file"
-    rm files/usr/bin/patchoc.sh
+    dl_passwall
+    rm -f files/usr/bin/patchoc.sh
 elif [ "$1" == "neko-openclash" ]; then
     echo "Installing Neko and Openclash"
-    echo "Downloading Neko packages"
     wget "${neko_file_down}" -nv -P packages
-    echo "Downloading Openclash packages"
-    wget ${openclash_file_down} -nv -P packages
+    wget "${openclash_file_down}" -nv -P packages
 elif [ "$1" == "openclash-passwall" ]; then
     echo "Installing Openclash and Passwall"
-    echo "Downloading Openclash packages"
-    wget ${openclash_file_down} -nv -P packages
-    echo "Downloading Passwall packages ipk"
-    wget "$passwall_file_down" -nv -P packages
-    wget "$passwall_ipk" -nv -P packages
-    wget "${passwall_ipk_packages[@]}" -nv -P packages
-    unzip -qq packages/"$passwall_file" -d packages && rm packages/"$passwall_file"
+    wget "${openclash_file_down}" -nv -P packages
+    dl_passwall
 elif [ "$1" == "neko-passwall" ]; then
     echo "Installing Neko and Passwall"
-    echo "Downloading Neko packages"
     wget "${neko_file_down}" -nv -P packages
-    echo "Downloading Passwall packages ipk"
-    wget "$passwall_file_down" -nv -P packages
-    wget "$passwall_ipk" -nv -P packages
-    wget "${passwall_ipk_packages[@]}" -nv -P packages
-    unzip -qq packages/"$passwall_file" -d packages && rm packages/"$passwall_file"
+    dl_passwall
 elif [ "$1" == "openclash-passwall-neko" ]; then
     echo "Installing Openclash, Neko and Passwall"
-    echo "Downloading Openclash packages"
-    wget ${openclash_file_down} -nv -P packages
-    echo "Downloading Neko packages"
+    wget "${openclash_file_down}" -nv -P packages
     wget "${neko_file_down}" -nv -P packages
-    echo "Downloading Passwall packages ipk"
-    wget "$passwall_file_down" -nv -P packages
-    wget "$passwall_ipk" -nv -P packages
-    wget "${passwall_ipk_packages[@]}" -nv -P packages
-    unzip -qq packages/"$passwall_file" -d packages && rm packages/"$passwall_file"
-fi 
+    dl_passwall
+fi
+
 if [ "$?" -ne 0 ]; then
     echo "Error: Download or extraction failed."
     exit 1
-else
-    echo "Download complete."
 fi
+echo "Download complete."

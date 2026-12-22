@@ -8,6 +8,11 @@ neko_dir="files/etc/neko"
 core_ver="neko"
 url_core="https://github.com/nosignals/neko/releases/download/core_neko"
 url_geo="https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest"
+# neko core assets use arm64, not armv8
+case "$ARCH_1" in
+  armv8) neko_arch="arm64" ;;
+  *)     neko_arch="$ARCH_1" ;;
+esac
 
 geoip_path="${neko_dir}/geoip.metadb"
 geosite_path="${neko_dir}/geosite.db"
@@ -25,8 +30,8 @@ echo "[ `date +%T` ] - Checking Files"
 if [ -f ${neko_bin} ]; then
     echo "[ `date +%T` ] - Mihomo OK"
 else
-    echo "[ `date +%T` ] - Downloading Mihomo Binary - $ARCH_1"
-    wget -q --no-check-certificate -O ${neko_dir}/core/mihomo.gz ${url_core}/mihomo-linux-${ARCH_1}-${core_ver}.gz
+    echo "[ `date +%T` ] - Downloading Mihomo Binary - $neko_arch"
+    wget -q --no-check-certificate -O ${neko_dir}/core/mihomo.gz ${url_core}/mihomo-linux-${neko_arch}-${core_ver}.gz
     gzip -d ${neko_dir}/core/mihomo.gz
 fi
 
