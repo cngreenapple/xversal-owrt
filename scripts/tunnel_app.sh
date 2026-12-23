@@ -61,8 +61,26 @@ resolve_passwall_pkgs() {
     done
 }
 
+# 25.12: luci-app-passwall must come from the same sourceforge build as its companion packages,
+# otherwise apk rejects it ("package mentioned in index not found" / version mismatch).
+resolve_passwall_luci() {
+    local idx url
+    idx=$(curl -sL "https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-$CURVER/$ARCH_3/passwall_luci/")
+    if [ "$PKG_EXT" == "apk" ]; then
+        url=$(echo "$idx" | grep -oE "luci-app-passwall-[0-9][^\"<]*\.apk" | sort -V | tail -n 1)
+    else
+        url=$(echo "$idx" | grep -oE "luci-app-passwall_[0-9][^\"<]*\.ipk" | sort -V | tail -n 1)
+    fi
+    if [ -n "$url" ]; then
+        passwall_file_down="$passwall_base/passwall_luci/$url"
+    fi
+}
+
 dl_passwall() {
     echo "Downloading Passwall packages ($PKG_EXT)"
+    if [ "$CURMAJOR" == "25" ]; then
+        resolve_passwall_luci
+    fi
     if [ -n "$passwall_file_down" ]; then
         wget "$passwall_file_down" -nv -P packages
         # 25.12 asset is "25.12%2B_luci-app-passwall-<ver>.apk"; apk index expects the plain
