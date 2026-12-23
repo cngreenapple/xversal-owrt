@@ -21,8 +21,15 @@ gh_asset() {
 # openclash
 openclash_file_down="$(gh_asset vernesong/OpenClash luci-app-openclash)"
 
-# neko (latest release ships both _21_02 and _23_05 variants)
-neko_file_down="$(gh_asset nosignals/neko luci-app-neko)"
+# neko (latest release ships both _21_02 and _23_05 variants, ipk only - no apk build)
+if [ "$PKG_EXT" == "apk" ]; then
+    neko_file_down=""
+    echo "Warning: luci-app-neko has no apk build; skipping neko on $BRANCH"
+else
+    neko_variant="23_05"
+    [ "$BRANCH" == "21.02.7" ] && neko_variant="21_02"
+    neko_file_down="$(gh_asset nosignals/neko "luci-app-neko" | grep -F "_${neko_variant}" | head -n 1)"
+fi
 
 # nikki (per-arch tarball, no _all variant)
 nikki_file="nikki_${ARCH_3}-openwrt-$CURVER"
@@ -106,13 +113,13 @@ if [ "$1" == "openclash" ]; then
     wget "${openclash_file_down}" -nv -P packages
 elif [ "$1" == "neko" ]; then
     echo "Downloading Neko packages"
-    wget "${neko_file_down}" -nv -P packages
+    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
 elif [ "$1" == "passwall" ]; then
     dl_passwall
     rm -f files/usr/bin/patchoc.sh
 elif [ "$1" == "neko-openclash" ]; then
     echo "Installing Neko and Openclash"
-    wget "${neko_file_down}" -nv -P packages
+    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
     wget "${openclash_file_down}" -nv -P packages
 elif [ "$1" == "openclash-passwall" ]; then
     echo "Installing Openclash and Passwall"
@@ -120,12 +127,12 @@ elif [ "$1" == "openclash-passwall" ]; then
     dl_passwall
 elif [ "$1" == "neko-passwall" ]; then
     echo "Installing Neko and Passwall"
-    wget "${neko_file_down}" -nv -P packages
+    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
     dl_passwall
 elif [ "$1" == "openclash-passwall-neko" ]; then
     echo "Installing Openclash, Neko and Passwall"
     wget "${openclash_file_down}" -nv -P packages
-    wget "${neko_file_down}" -nv -P packages
+    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
     dl_passwall
 fi
 
