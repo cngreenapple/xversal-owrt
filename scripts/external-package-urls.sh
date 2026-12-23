@@ -87,6 +87,7 @@ if [ "$PKG_EXT" == "apk" ]; then
         "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
         "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
         "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
+        "luci-app-qtun|https://api.github.com/repos/QcomWrt/luci-app-qtun/releases/latest"
     )
 else
     # 24.10 and older ipk
@@ -102,6 +103,7 @@ else
         "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
         "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
         "luci-app-rakitanmanager|https://api.github.com/repos/rtaserver/RakitanManager/releases/latest"
+        "luci-app-qtun|https://api.github.com/repos/QcomWrt/luci-app-qtun/releases/latest"
     )
 fi
 
@@ -119,9 +121,12 @@ for entry in "${files2[@]}"; do
     if [[ "$base_url" == *"api.github.com"* ]]; then
         # Source: GitHub API (match both .ipk and .apk, prefer apk on 25.12+)
         # GITHUB_TOKEN avoids the unauthenticated 60 req/hour rate limit
-        file_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+        # qtun ships per-arch assets, so filter by $ARCH_3 to avoid picking the wrong arch
+        arch_filter=""
+        [ "$filename2" == "luci-app-qtun" ] && arch_filter="_${ARCH_3}"
+        file_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*${arch_filter}\.${PKG_EXT}" | sort -V | tail -n 1)
         if [ -z "$file_url" ] && [ "$PKG_EXT" == "apk" ]; then
-            file_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+            file_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*${arch_filter}\.ipk" | sort -V | tail -n 1)
         fi
     else
         # Source: Official/custom repo

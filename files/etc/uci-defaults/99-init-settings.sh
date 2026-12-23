@@ -43,35 +43,95 @@ uci add_list system.ntp.server="time.google.com"
 uci commit system
 
 # configure wan interface
-chmod +x /usr/lib/ModemManager/connection.d/10-report-down
+chmod +x /usr/lib/ModemManager/connection.d/10-report-down 2>/dev/null
 echo "Setup WAN and LAN Interface"
 uci set network.lan.ipaddr="192.168.1.1"
-uci set network.wan=interface 
-uci set network.wan.proto='modemmanager'
-uci set network.wan.device='/sys/devices/platform/scb/fd500000.pcie/pci0000:00/0000:00:00.0/0000:01:00.0/usb2/2-1'
-uci set network.wan.apn='internet'
-uci set network.wan.auth='none'
-uci set network.wan.iptype='ipv4'
-uci set network.tethering=interface
-uci set network.tethering.proto='dhcp'
-uci set network.tethering.device='usb0'
-uci set network.modem_a=interface
-uci set network.modem_a.proto='dhcp'
-uci set network.modem_a.device='eth1'
-uci set network.modem_b=interface
-uci set network.modem_b.proto='dhcp'
-uci set network.modem_b.device='eth2'
-uci commit network
-uci set firewall.@zone[1].network='wan tethering modem_a modem_b'
-uci commit firewall
 
-# configure ipv6
-uci -q delete dhcp.lan.dhcpv6
-uci -q delete dhcp.lan.ra
-uci -q delete dhcp.lan.ndp
-uci commit dhcp
+# Detect if a cellular modem (USB-PPP / QMI / MBIM) is present.
+# Only force wan=modemmanager when one is found; otherwise leave the
+# distribution default (eth1 / dhcp) so LAN never loses its IP.
+modem_present="0"
+if command -v mmcli >/dev/null 2>&1 && mmcli -L 2>/dev/null | grep -qE '/org/freedesktop/ModemManager[0-9]+/Modem/[0-9]+'; then
+    modem_present="1"
+elif lsusb 2>/dev/null | grep -qiE 'Qualcomm|Huawei|ZTE|Sierra|MEIG|Fibocom|Quectel|Netprisma'; then
+    modem_present="1"
+fi
+if [ "$modem_present" = "1" ]; then
+    echo "Cellular modem detected — configuring wan=modemmanager"
+    uci set network.wan=interface
+    uci set network.wan.proto='modemmanager'
+    uci set network.wan.apn='internet'
+    uci set network.wan.auth='none'
+    uci set network.wan.iptype='ipv4'
+    uci -q delete network.wan.device
+else
+    echo "No cellular modem — keeping default wan (eth1 dhcp)"
+    uci -q delete network.wan
+fi
+
+# Add secondary modem interfaces only when the physical devices exist
+for i in 1 2; do
+    if [ -d "/sys/class/net/eth$i" ]; then
+        uci set network.modem_$i=interface
+        uci set network.modem_$i.proto='dhcp'
+        uci set network.modem_$i.device="eth$i"
+    fi
+done
+
+# Default LAN to eth0 (bridge) for every board; the stock 99-default_network
+# already creates the lan=eth0 interface, we just make sure the ipaddr is set
+uci set network.lan.proto='static'
+uci set network.lan.ipaddr='192.168.1.1'
+uci set network.lan.netmask='255.255.255.0'
+# If lan has no device/ifname (fresh config or unusual board), bind the first
+# available ethernet port so the interface can actually come up.
+if [ -z "$(uci -q get network.lan.device)" ] && [ -z "$(uci -q get network.lan.ifname)" ]; then
+    lan_dev=""
+    for d in eth0 eth1 end0; do
+        [ -d "/sys/class/net/$d" ] && { lan_dev="$d"; break; }
+    done
+    [ -n "$lan_dev" ] && { echo "Binding lan to $lan_dev"; uci set network.lan.device="$lan_dev"; }
+fi
+uci commit network
+
+# firewall zone: add modem_a / modem_b only if they were created
+fw_net='wan'
+[ -n "$(uci show network.modem_a 2>/dev/null)" ] && fw_net="$fw_net modem_a"
+[ -n "$(uci show network.modem_b 2>/dev/null)" ] && fw_net="$fw_net modem_b"
+if uci -q get firewall.@zone[1] >/dev/null; then
+    uci set firewall.@zone[1].network="$fw_net"
+    uci commit firewall
+fi
+
+# Reload network and ensure LAN gets its IP
+echo "Applying network configuration..."
+network reload 2>/dev/null || true
+sleep 2
+if ! uci -q get network.lan.ipaddr >/dev/null; then
+    echo "LAN ipaddr missing, re-applying..."
+    uci set network.lan.proto='static'
+    uci set network.lan.ipaddr='192.168.1.1'
+    uci set network.lan.netmask='255.255.255.0'
+    uci commit network
+    network reload 2>/dev/null || true
+fi
+if [ -z "$(ip -4 addr show 192.168.1.1 2>/dev/null | grep 192.168.1.1)" ]; then
+    echo "192.168.1.1 not on any interface, forcing ifup on lan..."
+    ifup lan 2>/dev/null || true
+    sleep 1
+fi
+echo "LAN IP: $(ip -4 addr show 2>/dev/null | grep -oE '192\.168\.1\.1/[0-9]+' | head -1 || echo 'NOT ASSIGNED')"
+
+# configure ipv6 (only if dhcp.lan exists — armsr/x86 default has it, some targets may not)
+if uci -q get dhcp.lan >/dev/null; then
+  uci -q delete dhcp.lan.dhcpv6
+  uci -q delete dhcp.lan.ra
+  uci -q delete dhcp.lan.ndp
+  uci commit dhcp
+fi
 
 # configure WLAN
+if uci -q get wireless.@wifi-device[0] >/dev/null; then
 echo "Setup Wireless if available"
 uci set wireless.@wifi-device[0].disabled='0'
 uci set wireless.@wifi-iface[0].disabled='0'
@@ -90,6 +150,9 @@ else
 fi
 uci commit wireless
 wifi reload && wifi up
+else
+echo "No wireless config present, skipping WLAN setup."
+fi
 if iw dev | grep -q Interface; then
   if grep -q "Raspberry Pi 4\|Raspberry Pi 3" /proc/cpuinfo; then
     if ! grep -q "wifi up" /etc/rc.local; then
@@ -232,6 +295,12 @@ fi
 # configurating nikki
 if pkg_installed luci-app-nikki; then
   chmod +x /etc/nikki/run/core/mihomo 2>/dev/null
+fi
+
+# configurating qtun (zivpn client)
+if pkg_installed luci-app-qtun; then
+  echo "qtun (zivpn) detected, ensuring service enabled"
+  /etc/init.d/luci-app-qtun enable 2>/dev/null || true
 fi
 
 # adding new line for enable i2c oled display

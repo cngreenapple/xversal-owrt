@@ -106,7 +106,7 @@ if [ "$TYPE" == "AMLOGIC" ]; then
     EXCLUDED+=" -procd-ujail"
 fi
 
-PACKAGES+=" $misc zram-swap adb parted losetup resize2fs luci luci-ssl block-mount luci-app-poweroff luci-app-log-viewer luci-app-ramfree htop bash curl wget-ssl tar unzip unrar gzip jq luci-app-ttyd nano httping screen openssh-sftp-server"
+PACKAGES+=" $misc zram-swap adb parted losetup resize2fs luci luci-ssl block-mount luci-app-poweroff luci-app-log-viewer luci-app-ramfree htop bash curl wget-ssl tar unzip unrar gzip jq luci-app-ttyd nano httping screen openssh-sftp-server luci-app-qtun"
 
 # Exclude package (must use - before packages name)
 EXCLUDED=""
@@ -122,7 +122,7 @@ fi
 # OpenWrt 25.12+ uses apk; exclude packages with no apk source in 25.12 feeds
 if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "25" ]; then
     # common to both bases: no apk package available
-    EXCLUDED+=" -uqmi -umbim -xmm-modem -luci-app-poweroff -luci-app-log-viewer -luci-app-temp-status -luci-app-cpu-status-mini -chinadns-ng -dns2socks -dns2tcp -ipt2socks -tcping -xray-plugin"
+    EXCLUDED+=" -uqmi -umbim -xmm-modem -luci-app-poweroff -luci-app-log-viewer -luci-app-temp-status -luci-app-cpu-status-mini -chinadns-ng -dns2socks -dns2tcp -ipt2socks -tcping -xray-plugin -luci-app-qtun"
     if [ "${RELEASE_BRANCH%:*}" == "openwrt" ]; then
         # openwrt 25.12 official feed lacks these (immortalwrt 25.12 has them)
         EXCLUDED+=" -luci-app-ramfree -luci-app-oled -luci-theme-argon -luci-app-argon-config"
