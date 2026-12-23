@@ -1,9 +1,7 @@
 #=====================================================================================
-# Unified firmware build for OpenWrt / ImmortalWrt using Image Builder.
-# Modes (input "mode"):
-#   standard - matrix of router/PC targets (x86-64, Raspberry Pi, NanoPi)
-#   amlogic  - Amlogic TV boxes via ophub/amlogic-s9xxx-openwrt
-#   raw      - vanilla image, no extra packages (quick sanity build)
+# Firmware build for routers / SBC / x86 using OpenWrt / ImmortalWrt Image Builder.
+# Targets: x86-64, Raspberry Pi 3B/4B, NanoPi-R2S/R5S
+# TV boxes (Amlogic / Allwinner / Rockchip) live in build-tvbox.yml
 # Instructions: https://openwrt.org/docs/guide-user/additional-software/imagebuilder
 #=====================================================================================
 name: Build Firmware
@@ -11,17 +9,8 @@ name: Build Firmware
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: "Build mode"
-        required: true
-        default: standard
-        type: choice
-        options:
-          - standard
-          - amlogic
-          - raw
       target:
-        description: "Device target (standard / raw)"
+        description: "Device target"
         required: true
         default: "x86-64"
         type: choice
@@ -32,19 +21,6 @@ on:
           - NanoPi-R2S
           - NanoPi-R5S
           - x86-64
-      amlogic_target:
-        description: "Amlogic board (amlogic mode)"
-        required: false
-        default: "soc-s905x-b860h"
-        type: choice
-        options:
-          - all
-          - soc-s912
-          - soc-s905x
-          - soc-s905x-b860h
-          - soc-s905x2
-          - soc-s905x3
-          - nanopi-r5s
       release_branch:
         description: "Release branch"
         required: true
@@ -76,43 +52,6 @@ on:
           - neko-passwall
           - openclash-passwall-neko
           - no-tunnel
-      openwrt_kernel:
-        description: "Kernel version (amlogic mode)"
-        required: false
-        default: "5.15.1_6.1.1"
-        type: choice
-        options:
-          - 5.4.1_5.10.1
-          - 5.15.1_6.1.1
-          - 5.4.1
-          - 5.4.296
-          - 5.10.1
-          - 5.15.1
-          - 6.1.1
-          - 6.1.146
-          - 6.6.y
-      auto_kernel:
-        description: "Auto use the latest kernel (amlogic mode)"
-        required: false
-        default: true
-        type: boolean
-      kernel_repo:
-        description: "Kernel repository (amlogic mode)"
-        required: false
-        default: "ophub/kernel"
-        type: choice
-        options:
-          - ophub/kernel
-      kernel_usage:
-        description: "Tags of the stable kernel (amlogic mode)"
-        required: false
-        default: "stable"
-        type: choice
-        options:
-          - stable
-          - flippy
-          - dev
-          - beta
       clean:
         description: "Do 'make clean' for each run"
         required: false
@@ -140,7 +79,6 @@ on:
         type: boolean
 
 env:
-  MODE: ${{ inputs.mode }}
   RELEASE_BRANCH: ${{ inputs.release_branch }}
   ROOTFS_SQUASHFS: ${{ inputs.squashfs }}
   TUNNEL: ${{ inputs.tunnel }}
@@ -152,7 +90,7 @@ env:
 
 jobs:
   #-----------------------------------------------------------------------------------
-  # standard / raw: resolve target matrix
+  # resolve target matrix
   #-----------------------------------------------------------------------------------
   prebuild:
     runs-on: ubuntu-latest
@@ -170,7 +108,6 @@ jobs:
           fi
 
       - name: Checking Tunnel Option
-        if: inputs.mode != 'raw'
         run: |
           if [[ ("$TUNNEL" == "neko" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "neko-passwall" || "$TUNNEL" == "neko-openclash" || "$TUNNEL" == "openclash-passwall-neko") && "${RELEASE_BRANCH#*:}" == "21.02.7" ]]; then
             echo "Cannot continue the process because the selected tunnel [ $TUNNEL ]"
@@ -181,13 +118,12 @@ jobs:
           fi
 
   #-----------------------------------------------------------------------------------
-  # standard mode: build matrix of targets with packages + tunnel
+  # build matrix of targets with packages + tunnel
   #-----------------------------------------------------------------------------------
   standard:
     needs: prebuild
-    if: inputs.mode == 'standard'
     runs-on: ubuntu-latest
-    name: "standard; ${{ matrix.target }}; ${{ inputs.tunnel }}"
+    name: "${{ matrix.target }}; ${{ inputs.tunnel }}"
     permissions:
       contents: write
     strategy:
@@ -412,389 +348,3 @@ jobs:
             - Default password: root
             - Default WIFI name: OpenWRT or OpenWRT_5GHz - if device support
             - Default WIFI password: openwrt2024
-
-  #-----------------------------------------------------------------------------------
-  # amlogic mode: Amlogic TV boxes via ophub action
-  #-----------------------------------------------------------------------------------
-  amlogic:
-    if: inputs.mode == 'amlogic'
-    runs-on: ubuntu-latest
-    name: amlogic-${{ inputs.amlogic_target }}-${{ inputs.release_branch }}-${{ inputs.tunnel }}
-    permissions:
-      contents: write
-    env:
-      TYPE: AMLOGIC
-      TARGET: ${{ inputs.amlogic_target }}
-
-    steps:
-      - name: Checking Tunnel Option
-        id: tunnelopt
-        run: |
-          if [[ ("$TUNNEL" == "neko" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "neko-passwall" || "$TUNNEL" == "neko-openclash" || "$TUNNEL" == "openclash-passwall-neko") && "${RELEASE_BRANCH#*:}" == "21.02.7" ]]; then
-            echo "Cannot continue the process because the selected tunnel [$TUNNEL]"
-            echo "only supported on newer branches with fw4 firewall!"
-            exit 1
-          else
-            echo "Selected tunnel option: [$TUNNEL]"
-            echo "status=success" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Initialization environment (normal)
-        if: github.event.inputs.amlogic_target != 'all' && steps.tunnelopt.outputs.status == 'success' && !cancelled()
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install build-essential libncurses5-dev libncursesw5-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip tar gzip qemu-utils mkisofs
-          sudo timedatectl set-timezone "$TZ"
-
-      - name: Initialization environment (deep)
-        id: init
-        if: github.event.inputs.amlogic_target == 'all' && steps.tunnelopt.outputs.status == 'success' && !cancelled()
-        run: |
-          docker rmi $(docker images -q) 2>/dev/null
-          [[ -n "${AGENT_TOOLSDIRECTORY}" ]] && sudo rm -rf "${AGENT_TOOLSDIRECTORY}"
-          sudo rm -rf /usr/share/dotnet /etc/apt/sources.list.d /usr/local/lib/android
-          sudo swapoff -a
-          sudo rm -f /swapfile /mnt/swapfile
-          sudo apt-get -y update
-          sudo apt-get -y purge azure-cli ghc* zulu* llvm* firefox google* dotnet* powershell openjdk* mongodb* moby* || true
-          sudo apt-get -y install $(curl -fsSL https://is.gd/depend_ubuntu2204_openwrt)
-          sudo systemctl daemon-reload
-          sudo apt-get -y autoremove --purge
-          sudo apt-get clean
-          sudo timedatectl set-timezone "${TZ}"
-          echo "status=success" >> ${GITHUB_OUTPUT}
-
-      - name: Create simulated physical disk
-        if: github.event.inputs.amlogic_target == 'all'
-        run: |
-          mnt_size=$(($(df -h /mnt | tail -1 | awk '{print $4}' | sed 's/[A-Za-z]//g' | cut -d. -f1) - 1))
-          root_size=$(($(df -h / | tail -1 | awk '{print $4}' | sed 's/[A-Za-z]//g' | cut -d. -f1) - 4))
-          sudo truncate -s "${mnt_size}G" /mnt/mnt.img
-          sudo truncate -s "${root_size}G" /root.img
-          sudo losetup /dev/loop6 /mnt/mnt.img
-          sudo losetup /dev/loop7 /root.img
-          sudo pvcreate /dev/loop6 /dev/loop7
-          sudo vgcreate github /dev/loop6 /dev/loop7
-          sudo lvcreate -n runner -l 100%FREE github
-          sudo mkfs.xfs /dev/github/runner
-          sudo mkdir -p /builder
-          sudo mount /dev/github/runner /builder
-          sudo chown -R runner:runner /builder
-          df -Th
-
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          path: origin
-
-      - name: Setup Environment Variables
-        run: |
-          case "$TARGET" in
-            all) openwrt_board="all" ;;
-            soc-s905x) openwrt_board="s905x" ;;
-            soc-s905x-b860h) openwrt_board="s905x-b860h" ;;
-            soc-s912) openwrt_board="s912" ;;
-            soc-s905x2) openwrt_board="s905x2" ;;
-            soc-s905x3) openwrt_board="s905x3" ;;
-            nanopi-r5s) openwrt_board="rk3568" ;;
-            *) echo "Unknown TARGET: $TARGET"; exit 1 ;;
-          esac
-          echo "openwrt_board=$openwrt_board" >> $GITHUB_ENV
-
-          OPENWRT_VERSION=$(echo "${RELEASE_BRANCH#*:}" | cut -d'.' -f1)
-          if [ "$OPENWRT_VERSION" -ge 23 ]; then
-            echo "PROFILE=generic" >> $GITHUB_ENV
-            echo "TARGET_SYSTEM=armsr/armv8" >> $GITHUB_ENV
-            echo "TARGET_NAME=armsr-armv8" >> $GITHUB_ENV
-            TARGET_NAME="armsr-armv8"
-          else
-            echo "PROFILE=Default" >> $GITHUB_ENV
-            echo "TARGET_SYSTEM=armvirt/64" >> $GITHUB_ENV
-            echo "TARGET_NAME=armvirt-64" >> $GITHUB_ENV
-            TARGET_NAME="armvirt-64"
-          fi
-
-          echo "ARCH_1=arm64" >> $GITHUB_ENV
-          echo "ARCH_2=aarch64" >> $GITHUB_ENV
-          echo "ARCH_3=aarch64_generic" >> $GITHUB_ENV
-
-          echo "WORKING_DIR=${RELEASE_BRANCH%:*}-imagebuilder-${TARGET_NAME}.Linux-x86_64" >> $GITHUB_ENV
-          echo "DOWNLOAD_BASE=https://downloads.${RELEASE_BRANCH%:*}.org" >> $GITHUB_ENV
-          echo "BASE=${RELEASE_BRANCH%:*}" >> $GITHUB_ENV
-          echo "BRANCH=${RELEASE_BRANCH#*:}" >> $GITHUB_ENV
-          echo "DATE=$(date +'%Y%m%d')" >> $GITHUB_ENV
-          echo "DATETIME=$(date +'%Y.%m.%d-%H:%M:%S')" >> $GITHUB_ENV
-          echo "DATEMONTH=$(date +"%B-%Y" | awk '{print tolower($0)}')" >> $GITHUB_ENV
-
-      - name: Download Image Builder
-        id: download
-        run: |
-          RELEASE_XZ="$DOWNLOAD_BASE/releases/$BRANCH/targets/$TARGET_SYSTEM/$BASE-imagebuilder-$BRANCH-$TARGET_NAME.Linux-x86_64.tar.xz"
-          RELEASE_ZST="$DOWNLOAD_BASE/releases/$BRANCH/targets/$TARGET_SYSTEM/$BASE-imagebuilder-$BRANCH-$TARGET_NAME.Linux-x86_64.tar.zst"
-
-          if wget -nv "$RELEASE_XZ"; then
-            FILE_TYPE="xz"
-          elif wget -nv "$RELEASE_ZST"; then
-            FILE_TYPE="zst"
-          else
-            echo "Error: cannot download Image Builder (.tar.xz or .tar.zst)"
-            exit 1
-          fi
-
-          if [ "$FILE_TYPE" == "xz" ]; then
-            tar -xJf *-imagebuilder-*.tar.xz && rm -f *-imagebuilder-*.tar.xz
-          else
-            tar --use-compress-program=unzstd -xf *-imagebuilder-*.tar.zst && rm -f *-imagebuilder-*.tar.zst
-          fi
-
-          sync
-          mv *-imagebuilder-* "$WORKING_DIR"
-          cp -r "$GITHUB_WORKSPACE/origin/"* "$GITHUB_WORKSPACE/$WORKING_DIR"
-
-          if [ "$TARGET" == "all" ]; then
-            mkdir -p /builder/$WORKING_DIR
-            ln -sf /builder/$WORKING_DIR "$GITHUB_WORKSPACE/$WORKING_DIR"
-            ln -sf /builder/$WORKING_DIR /home/runner/work/_actions/ophub/amlogic-s9xxx-openwrt/main/openwrt
-          fi
-
-          echo "status=success" >> $GITHUB_OUTPUT
-
-      - name: Download External Packages
-        id: packages
-        if: steps.download.outputs.status == 'success' && !cancelled()
-        run: |
-          cd "$WORKING_DIR"
-          bash scripts/external-package-urls.sh
-          if [[ "$BRANCH" == "21.02.7" ]]; then
-            grep -E "^all-all|^old-21.02|^amlogic-$BRANCH|^amlogic" external-package-urls.txt | awk '{print $2}' > output_url.txt
-          else
-            grep -E "^all-all|^all|^amlogic" external-package-urls.txt | grep -vE "^amlogic-21.02" | awk '{print $2}' > output_url.txt
-          fi
-          wget --no-check-certificate -i output_url.txt -nv -P packages
-          echo "status=success" >> $GITHUB_OUTPUT
-
-      - name: Run Patch and DIY Scripts
-        id: scripts
-        if: steps.packages.outputs.status == 'success' && !cancelled()
-        run: |
-          cd "$WORKING_DIR"
-          bash scripts/builder-patch.sh
-          bash scripts/agh-core.sh
-          bash scripts/misc.sh
-
-          if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-            bash scripts/tunnel_app.sh openclash-passwall-neko
-          elif [[ "$TUNNEL" =~ passwall|neko|openclash && "$BRANCH" != "21.02.7" ]]; then
-            bash scripts/tunnel_app.sh "$TUNNEL"
-          elif [[ "$TUNNEL" == "all" && "$BRANCH" == "21.02.7" ]]; then
-            bash scripts/tunnel_app.sh openclash
-          fi
-
-          if [[ "$TUNNEL" =~ openclash ]]; then bash scripts/clash-core.sh; fi
-          if [[ "$TUNNEL" =~ neko ]]; then bash scripts/neko_core.sh; fi
-          if [[ "$TUNNEL" == "all" || "$TUNNEL" == "openclash-passwall-neko" ]]; then
-            bash scripts/clash-core.sh
-            bash scripts/neko_core.sh
-          fi
-
-          echo "Total custom packages: $(find packages -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
-          ls packages
-          echo "status=success" >> $GITHUB_OUTPUT
-          echo "Disk usage before build:"
-          df -hT "${PWD}"
-
-      - name: Build Rootfs ${{ inputs.release_branch }}
-        id: compile
-        if: steps.scripts.outputs.status == 'success' && !cancelled()
-        run: |
-          cd "$WORKING_DIR"
-          mkdir -p compiled_images
-
-          if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-            for t in openclash-passwall neko-passwall neko-openclash openclash-passwall-neko openclash passwall neko no-tunnel; do
-              echo "Building with VPN: $t"
-              [ "$CLEAN" == "true" ] && echo "Running make clean" && make clean
-              time bash make-build.sh "$PROFILE" "$t"
-              mv bin/targets/"$TARGET_SYSTEM"/*rootfs.tar.gz compiled_images/
-            done
-          elif [[ "$TUNNEL" == "all" && "$BRANCH" == "21.02.7" ]]; then
-            for t in openclash no-tunnel; do
-              echo "Building with VPN: $t"
-              [ "$CLEAN" == "true" ] && echo "Running make clean" && make clean
-              time bash make-build.sh "$PROFILE" "$t"
-              mv bin/targets/"$TARGET_SYSTEM"/*rootfs.tar.gz compiled_images/
-            done
-          else
-            echo "Building with VPN: $TUNNEL"
-            bash make-build.sh "$PROFILE" "$TUNNEL"
-            mv bin/targets/"$TARGET_SYSTEM"/*rootfs.tar.gz compiled_images/
-          fi
-
-          ls -lh compiled_images
-          echo "status=success" >> $GITHUB_OUTPUT
-          echo "Disk usage after build:"
-          df -hT "${PWD}"
-
-      - name: Clear server space
-        if: ${{ steps.compile.outputs.status }} == 'success' && !cancelled()
-        run: |
-          cd "$WORKING_DIR"
-          rm -rf $(ls | grep -vE '^compiled_images$|^changelog_amlogic.md$')
-          df -hT "${PWD}"
-
-      - name: Packaging ${{ inputs.release_branch }}
-        if: ${{ steps.compile.outputs.status }} == 'success' && !cancelled()
-        uses: ophub/amlogic-s9xxx-openwrt@main
-        with:
-          openwrt_path: $WORKING_DIR/compiled_images/*rootfs.tar.gz
-          openwrt_board: ${{ env.openwrt_board }}
-          openwrt_kernel: ${{ inputs.openwrt_kernel }}
-          auto_kernel: ${{ inputs.auto_kernel }}
-          kernel_repo: ${{ inputs.kernel_repo }}
-          kernel_usage: ${{ inputs.kernel_usage }}
-          builder_name: Action
-
-      - name: Prepare file before upload
-        id: prep_upload
-        if: ${{ env.PACKAGED_STATUS }} == 'success' && !cancelled()
-        run: |
-          cd "$WORKING_DIR"
-          mv compiled_images/*rootfs.tar.gz "${{ env.PACKAGED_OUTPUTPATH }}"
-          cd "${{ env.PACKAGED_OUTPUTPATH }}"
-
-          for file in *.img.gz; do
-            mv "$file" "Action_$(basename "$file" .img.gz)_$TUNNEL$([ "$REVISION_TAG" == "true" ] && echo _rev).img.gz"
-          done
-          for file in *rootfs.tar.gz; do
-            mv "$file" "Action_$(basename "$file" .tar.gz)_$TUNNEL$([ "$REVISION_TAG" == "true" ] && echo _rev).tar.gz"
-          done
-
-          if wget -q "https://github.com/cngreenapple/xversal-owrt/releases/download/amlogic-${{ env.openwrt_board }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums"; then
-            rm -f *.sha && sha256sum *.gz >> sha256sums
-          else
-            rm -f *.sha && sha256sum *.gz > sha256sums
-          fi
-
-          ls -lh
-          echo "status=success" >> $GITHUB_OUTPUT
-
-      - name: Add changelog info and set tag name to new release
-        if: ${{ env.PACKAGED_STATUS }} == 'success' && !cancelled()
-        id: changelog
-        shell: bash
-        run: |
-          cd "$WORKING_DIR"
-          echo "RELEASE_TAG=amlogic-${{ env.openwrt_board }}-${BASE}-${BRANCH}-${DATEMONTH}$([ "$REVISION_TAG" == "true" ] && echo -rev)" >> $GITHUB_ENV
-
-          r=$(awk '/^\*\*Changelog\*\*/ {if(found) exit; found=1} found' changelog_amlogic.md)
-          r="${r//'%'/'%25'}"
-          r="${r//$'\n'/'%0A'}"
-          r="${r//$'\r'/'%0D'}"
-          echo "CHANGELOG=$r" >> $GITHUB_OUTPUT
-
-      - name: Upload Firmware to Release
-        uses: svenstaro/upload-release-action@v2
-        if: ${{ steps.prep_upload.outputs.status }} == 'success' && !cancelled()
-        with:
-          repo_token: ${{ github.token }}
-          file_glob: true
-          file: ${{ env.PACKAGED_OUTPUTPATH }}/*
-          asset_name: ${{ github.event.repository.name }}-${{ github.sha }}
-          tag: ${{ env.RELEASE_TAG }}
-          release_name: ${{ env.RELEASE_TAG }}
-          overwrite: true
-          prerelease: ${{ env.PRE_RELEASE }}
-          body: |
-            ![GitHub Downloads](https://img.shields.io/github/downloads/cngreenapple/xversal-owrt/${{ env.RELEASE_TAG }}/total?style=for-the-badge&logo=Openwrt)
-
-            ### ${{ env.BASE }}-${{ env.BRANCH }} Image Build
-            **Build Time**: ${{ env.DATETIME }}
-
-            ${{ steps.changelog.outputs.CHANGELOG }}
-
-            See [README](https://github.com/cngreenapple/xversal-owrt?tab=readme-ov-file#firmware-details) for device features and instructions.
-
-            **Default Settings**
-            - IP: `192.168.1.1`
-            - Username: `root`
-            - Password: `root`
-            - WiFi SSID: `OpenWRT` or `OpenWRT_5GHz`
-            - WiFi Password: `openwrt2024`
-
-            **To install on eMMC**
-            - Go to OpenWrt → System → Amlogic Service → Install OpenWrt
-
-  #-----------------------------------------------------------------------------------
-  # raw mode: vanilla image, no extra packages (quick sanity build)
-  #-----------------------------------------------------------------------------------
-  raw:
-    if: inputs.mode == 'raw'
-    runs-on: ubuntu-latest
-    name: "raw ${{ inputs.target }} - ${{ inputs.release_branch }}"
-
-    steps:
-      - name: Set Environment Variables
-        run: |
-          TARGET="${{ inputs.target }}"
-          [ "$TARGET" == "all" ] && TARGET="x86-64"
-          echo "TARGET=$TARGET" >> $GITHUB_ENV
-
-          if [ "$TARGET" == "x86-64" ]; then
-            echo "PROFILE=generic" >> $GITHUB_ENV
-            echo "TARGET_SYSTEM=x86/64" >> $GITHUB_ENV
-            echo "TARGET_NAME=x86-64" >> $GITHUB_ENV
-          elif [ "$TARGET" == "Raspberry Pi 3B" ]; then
-            echo "PROFILE=rpi-3" >> $GITHUB_ENV
-            echo "TARGET_SYSTEM=bcm27xx/bcm2710" >> $GITHUB_ENV
-            echo "TARGET_NAME=bcm27xx-bcm2710" >> $GITHUB_ENV
-          elif [ "$TARGET" == "Raspberry Pi 4B" ]; then
-            echo "PROFILE=rpi-4" >> $GITHUB_ENV
-            echo "TARGET_SYSTEM=bcm27xx/bcm2711" >> $GITHUB_ENV
-            echo "TARGET_NAME=bcm27xx-bcm2711" >> $GITHUB_ENV
-          else
-            echo "Unsupported target for raw mode: $TARGET"
-            exit 1
-          fi
-          echo "BASE=${RELEASE_BRANCH%:*}" >> $GITHUB_ENV
-          echo "BRANCH=${RELEASE_BRANCH#*:}" >> $GITHUB_ENV
-          echo "DOWNLOAD_BASE=https://downloads.${RELEASE_BRANCH%:*}.org" >> $GITHUB_ENV
-
-      - name: Install Build Dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y \
-            build-essential \
-            libncurses5-dev libncursesw5-dev \
-            zlib1g-dev gawk git gettext \
-            libssl-dev xsltproc wget \
-            unzip tar gzip
-
-      - name: Download and Extract ImageBuilder
-        run: |
-          FILE_BASE="$BASE-imagebuilder-$BRANCH-$TARGET_NAME.Linux-x86_64"
-          TARGET_PATH="$DOWNLOAD_BASE/releases/$BRANCH/targets/$TARGET_SYSTEM"
-
-          echo "Trying .tar.xz..."
-          if wget -nv "$TARGET_PATH/$FILE_BASE.tar.xz"; then
-            tar -xJf "$FILE_BASE.tar.xz"; rm -f "$FILE_BASE.tar.xz"
-          elif wget -nv "$TARGET_PATH/$FILE_BASE.tar.zst"; then
-            sudo apt-get install -y zstd
-            tar --use-compress-program=unzstd -xf "$FILE_BASE.tar.zst"; rm -f "$FILE_BASE.tar.zst"
-          else
-            echo "Error: ImageBuilder not found for $FILE_BASE"
-            exit 1
-          fi
-
-          IB_DIR=$(find . -maxdepth 1 -type d -name "*imagebuilder*")
-          echo "IB_DIR=$IB_DIR" >> $GITHUB_ENV
-
-      - name: Build Vanilla Image
-        run: |
-          cd "$IB_DIR"
-          make image PROFILE="$PROFILE"
-
-      - name: Upload Firmware Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.BASE }}-${{ env.TARGET_NAME }}-${{ env.BRANCH }}
-          path: ${{ env.IB_DIR }}/bin/targets/${{ env.TARGET_SYSTEM }}/*
