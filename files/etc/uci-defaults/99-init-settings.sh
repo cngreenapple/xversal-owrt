@@ -213,9 +213,15 @@ uci set firewall.samba_smb_nt.proto="tcp"
 uci set firewall.samba_smb_nt.target="NOTRACK"
 uci commit firewall
 
-# set argon as default theme
+# set argon as default theme (only when the theme is actually installed;
+# on 25.12 openwrt luci-theme-argon is excluded, so forcing it breaks LuCI)
 echo "Setup Default Theme"
-uci set luci.main.mediaurlbase='/luci-static/argon' && uci commit
+if pkg_installed luci-theme-argon && [ -f /usr/lib/lua/luci/view/themes/argon/footer.htm ]; then
+  uci set luci.main.mediaurlbase='/luci-static/argon' && uci commit
+  echo "Argon theme set as default."
+else
+  echo "Argon theme not installed, keeping default theme."
+fi
 
 echo "Setup misc settings"
 # remove login password required when accessing terminal
