@@ -29,7 +29,7 @@ if [[ "${4:-$ARCH_2}" == "x86_64" ]]; then
 else
   meta_file="mihomo-linux-$ARCH_1"
 fi
-clash_meta="$(curl -s ${meta_api} | grep "browser_download_url" | grep -oE "https.*${meta_file}-v[0-9]+\.[0-9]+\.[0-9]+\.gz" | head -n 1)"
+clash_meta="$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} ${meta_api} | grep "browser_download_url" | grep -oE "https.*${meta_file}-v[0-9]+\.[0-9]+\.[0-9]+\.gz" | head -n 1)"
 
 mkdir -p $core_dir
 echo "Downloading clash.tar.gz..."

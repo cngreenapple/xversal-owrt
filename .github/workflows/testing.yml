@@ -87,6 +87,7 @@ env:
   TZ: Asia/Jakarta
   PRE_RELEASE: ${{ inputs.upload-prerelease }}
   REVISION_TAG: ${{ inputs.revision-tag }}
+  GITHUB_TOKEN: ${{ github.token }}
 
 jobs:
   prebuild:

@@ -9,7 +9,7 @@ if [ "$CURMAJOR" == "25" ]; then PKG_EXT="apk"; else PKG_EXT="ipk"; fi
 gh_asset() {
     # $1 repo, $2 asset name prefix, $3 preferred ext
     local repo="$1" prefix="$2" ext="${3:-$PKG_EXT}"
-    curl -s "https://api.github.com/repos/$repo/releases/latest" \
+    curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/$repo/releases/latest" \
         | grep -oE '"browser_download_url": *"[^"]*"' \
         | sed 's/"browser_download_url": *//' \
         | sed 's/"//g' \
@@ -26,7 +26,7 @@ neko_file_down="$(gh_asset nosignals/neko luci-app-neko)"
 
 # nikki (per-arch tarball, no _all variant)
 nikki_file="nikki_${ARCH_3}-openwrt-$CURVER"
-nikki_file_down="$(curl -s "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep "browser_download_url" | grep -oE "https.*${nikki_file}.*\.tar\.gz" | head -n 1)"
+nikki_file_down="$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep "browser_download_url" | grep -oE "https.*${nikki_file}.*\.tar\.gz" | head -n 1)"
 
 # passwall (25.12+ ships .apk; 24.10 and below ship .ipk)
 # NOTE: 25.12 asset name is "25.12%2B_luci-app-passwall-...apk" (+ is URL-encoded), so match on

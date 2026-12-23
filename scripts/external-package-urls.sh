@@ -118,9 +118,10 @@ for entry in "${files2[@]}"; do
 
     if [[ "$base_url" == *"api.github.com"* ]]; then
         # Source: GitHub API (match both .ipk and .apk, prefer apk on 25.12+)
-        file_url=$(curl -s "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+        # GITHUB_TOKEN avoids the unauthenticated 60 req/hour rate limit
+        file_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
         if [ -z "$file_url" ] && [ "$PKG_EXT" == "apk" ]; then
-            file_url=$(curl -s "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+            file_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
         fi
     else
         # Source: Official/custom repo
