@@ -1,5 +1,17 @@
 # What's New!
 
+**Changelog** (23-12-2026):
+- **workflows consolidated**: TV box builds now live in `build-tvbox.yml` (Amlogic / Rockchip / Allwinner), router/SBC/x86 builds in `build.yml`,
+- `build-tvbox.yml`: `board` input accepts platform keywords (`all`, `amlogic`, `rockchip`, `allwinner`) or a single SoC (s905x, s905x3, s922x, rk3588, rk3568, h6, h618, ... 27 options); platform keywords auto-enable deep init + simulated disk + `/builder` symlink,
+- removed `raw` mode (vanilla sanity build),
+- **neko replaced with nikki**: `tunnel_app.sh` downloads the per-arch nikki tarball (`nikki_<arch>-openwrt-<branch>.tar.gz`, `-SNAPSHOT` for snapshots) and extracts `nikki`, `luci-app-nikki`, `mihomo-meta` (auto `.ipk`/`.apk` per branch); `scripts/neko_core.sh` removed,
+- tunnel options renamed: `neko` -> `nikki`, `neko-openclash` -> `nikki-openclash`, `neko-passwall` -> `nikki-passwall`, `openclash-passwall-neko` -> `openclash-passwall-nikki`,
+- `make-build.sh`: `NIKKI` package set (`nikki luci-app-nikki mihomo-meta yq kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun kmod-dummy ca-bundle curl ip-full`),
+- **fix LAN/WAN IP not assigned**: `99-init-settings.sh` no longer forces `wan=modemmanager` with a hardcoded RPi PCI path; modem is detected dynamically (`mmcli -L` / `lsusb`), `lan` is forced to `static 192.168.1.1/24` and auto-binds the first available ethernet port when `lan.device` is empty, then `network reload` + `ifup lan` fallback with a `LAN IP:` log line,
+- guard `firewall.@zone[1]`, `dhcp.lan` and `wireless.@wifi-device[0]` so boards without wifi/dhcp sections do not error,
+- **add `luci-app-qtun`** (zivpn client) from `QcomWrt/luci-app-qtun` releases, arch-filtered (`_${ARCH_3}`); excluded on 25.12 until an apk feed is available,
+- `99-init-settings.sh`: enable `luci-app-qtun` service when installed.
+
 **Changelog** (22-12-2026):
 - add OpenWrt 25.12.x and ImmortalWrt 25.12.x branch options (apk-based),
 - bump default branch to openwrt:24.10.8 / immortalwrt:24.10.7,
