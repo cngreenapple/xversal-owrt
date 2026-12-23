@@ -25,7 +25,7 @@ elif grep -q "OpenWrt" /etc/openwrt_release; then
   sed -i "s/\(DISTRIB_DESCRIPTION='OpenWrt [0-9]*\.[0-9]*\.[0-9]*\).*'/\1'/g" /etc/openwrt_release
   echo Branch version: "$(grep 'DISTRIB_DESCRIPTION=' /etc/openwrt_release | awk -F"'" '{print $2}')"
 fi
-echo "Tunnel Installed: $( (command -v apk >/dev/null 2>&1 && apk info 2>/dev/null || opkg list-installed 2>/dev/null) | grep -e luci-app-openclash -e luci-app-neko -e luci-app-passwall | awk '{print $1}' | tr '\n' ' ')"
+echo "Tunnel Installed: $( (command -v apk >/dev/null 2>&1 && apk info 2>/dev/null || opkg list-installed 2>/dev/null) | grep -e luci-app-openclash -e luci-app-nikki -e luci-app-passwall | awk '{print $1}' | tr '\n' ' ')"
 echo "###############################################"
 
 # Set login root password
@@ -229,9 +229,9 @@ else
   service internet-detector restart
 fi
 
-# configurating neko
-if pkg_installed luci-app-neko; then
-  chmod +x /etc/neko/core/mihomo
+# configurating nikki
+if pkg_installed luci-app-nikki; then
+  chmod +x /etc/nikki/run/core/mihomo 2>/dev/null
 fi
 
 # adding new line for enable i2c oled display

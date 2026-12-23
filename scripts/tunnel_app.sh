@@ -21,19 +21,32 @@ gh_asset() {
 # openclash
 openclash_file_down="$(gh_asset vernesong/OpenClash luci-app-openclash)"
 
-# neko (latest release ships both _21_02 and _23_05 variants, ipk only - no apk build)
-if [ "$PKG_EXT" == "apk" ]; then
-    neko_file_down=""
-    echo "Warning: luci-app-neko has no apk build; skipping neko on $BRANCH"
+# nikki (per-arch tarball: contains nikki, luci-app-nikki and mihomo-meta as ipk/apk)
+# only 24.10+ branches publish assets (older branches have no fw4 support)
+if [ "$BRANCH" == "snapshots" ]; then
+    nikki_branch_tag="SNAPSHOT"
 else
-    neko_variant="23_05"
-    [ "$BRANCH" == "21.02.7" ] && neko_variant="21_02"
-    neko_file_down="$(gh_asset nosignals/neko "luci-app-neko" | grep -F "_${neko_variant}" | head -n 1)"
+    nikki_branch_tag="openwrt-$CURVER"
+fi
+nikki_file="nikki_${ARCH_3}-${nikki_branch_tag}.tar.gz"
+nikki_file_down="$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep -oE "https://[^\"]*/download/[^\"]*/${nikki_file}" | head -n 1)"
+if [ -z "$nikki_file_down" ]; then
+    echo "Warning: nikki asset [$nikki_file] not found; skipping nikki on $BRANCH"
 fi
 
-# nikki (per-arch tarball, no _all variant)
-nikki_file="nikki_${ARCH_3}-openwrt-$CURVER"
-nikki_file_down="$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep "browser_download_url" | grep -oE "https.*${nikki_file}.*\.tar\.gz" | head -n 1)"
+dl_nikki() {
+    echo "Downloading Nikki packages"
+    if [ -z "$nikki_file_down" ]; then
+        return 0
+    fi
+    wget "$nikki_file_down" -nv -O nikki.tar.gz || { echo "Failed to download nikki"; return 1; }
+    tar -xzf nikki.tar.gz -C packages --wildcards \
+        './nikki-*.${PKG_EXT}' \
+        './luci-app-nikki-*.${PKG_EXT}' \
+        './mihomo-meta-*.${PKG_EXT}' 2>/dev/null \
+        || tar -xzf nikki.tar.gz -C packages 2>/dev/null
+    rm -f nikki.tar.gz packages/index.json packages/packages.adb packages/Packages packages/Packages.gz packages/Packages.sig packages/Packages.manifest packages/Packages.bom.cdx.json
+}
 
 # passwall (25.12+ ships .apk; 24.10 and below ship .ipk)
 # NOTE: 25.12 asset name is "25.12%2B_luci-app-passwall-...apk" (+ is URL-encoded), so match on
@@ -111,28 +124,27 @@ dl_passwall() {
 if [ "$1" == "openclash" ]; then
     echo "Downloading Openclash packages"
     wget "${openclash_file_down}" -nv -P packages
-elif [ "$1" == "neko" ]; then
-    echo "Downloading Neko packages"
-    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
+elif [ "$1" == "nikki" ]; then
+    dl_nikki
 elif [ "$1" == "passwall" ]; then
     dl_passwall
     rm -f files/usr/bin/patchoc.sh
-elif [ "$1" == "neko-openclash" ]; then
-    echo "Installing Neko and Openclash"
-    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
+elif [ "$1" == "nikki-openclash" ]; then
+    echo "Installing Nikki and Openclash"
+    dl_nikki
     wget "${openclash_file_down}" -nv -P packages
 elif [ "$1" == "openclash-passwall" ]; then
     echo "Installing Openclash and Passwall"
     wget "${openclash_file_down}" -nv -P packages
     dl_passwall
-elif [ "$1" == "neko-passwall" ]; then
-    echo "Installing Neko and Passwall"
-    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
+elif [ "$1" == "nikki-passwall" ]; then
+    echo "Installing Nikki and Passwall"
+    dl_nikki
     dl_passwall
-elif [ "$1" == "openclash-passwall-neko" ]; then
-    echo "Installing Openclash, Neko and Passwall"
+elif [ "$1" == "openclash-passwall-nikki" ]; then
+    echo "Installing Openclash, Nikki and Passwall"
     wget "${openclash_file_down}" -nv -P packages
-    [ -n "$neko_file_down" ] && wget "${neko_file_down}" -nv -P packages
+    dl_nikki
     dl_passwall
 fi
 

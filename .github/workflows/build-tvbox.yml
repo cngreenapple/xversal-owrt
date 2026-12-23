@@ -58,19 +58,19 @@ on:
           - immortalwrt:24.10.7
           - immortalwrt:25.12.2
       tunnel:
-        description: "VPN Client app (!neko and passwall only support newer branches with fw4 firewall!)"
+        description: "VPN Client app (!nikki and passwall only support newer branches with fw4 firewall!)"
         required: true
         default: "openclash-passwall"
         type: choice
         options:
           - all
           - openclash
-          - neko
+          - nikki
           - passwall
-          - neko-openclash
+          - nikki-openclash
           - openclash-passwall
-          - neko-passwall
-          - openclash-passwall-neko
+          - nikki-passwall
+          - openclash-passwall-nikki
           - no-tunnel
       openwrt_kernel:
         description: "Kernel version"
@@ -153,7 +153,7 @@ jobs:
       - name: Checking Tunnel Option
         id: tunnelopt
         run: |
-          if [[ ("$TUNNEL" == "neko" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "neko-passwall" || "$TUNNEL" == "neko-openclash" || "$TUNNEL" == "openclash-passwall-neko") && "${RELEASE_BRANCH#*:}" == "21.02.7" ]]; then
+          if [[ ("$TUNNEL" == "nikki" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "nikki-passwall" || "$TUNNEL" == "nikki-openclash" || "$TUNNEL" == "openclash-passwall-nikki") && "${RELEASE_BRANCH#*:}" == "21.02.7" ]]; then
             echo "Cannot continue the process because the selected tunnel [$TUNNEL]"
             echo "only supported on newer branches with fw4 firewall!"
             exit 1
@@ -296,18 +296,16 @@ jobs:
           bash scripts/misc.sh
 
           if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-            bash scripts/tunnel_app.sh openclash-passwall-neko
-          elif [[ "$TUNNEL" =~ passwall|neko|openclash && "$BRANCH" != "21.02.7" ]]; then
+            bash scripts/tunnel_app.sh openclash-passwall-nikki
+          elif [[ "$TUNNEL" =~ passwall|nikki|openclash && "$BRANCH" != "21.02.7" ]]; then
             bash scripts/tunnel_app.sh "$TUNNEL"
           elif [[ "$TUNNEL" == "all" && "$BRANCH" == "21.02.7" ]]; then
             bash scripts/tunnel_app.sh openclash
           fi
 
           if [[ "$TUNNEL" =~ openclash ]]; then bash scripts/clash-core.sh; fi
-          if [[ "$TUNNEL" =~ neko ]]; then bash scripts/neko_core.sh; fi
-          if [[ "$TUNNEL" == "all" || "$TUNNEL" == "openclash-passwall-neko" ]]; then
+          if [[ "$TUNNEL" == "all" || "$TUNNEL" == "openclash-passwall-nikki" ]]; then
             bash scripts/clash-core.sh
-            bash scripts/neko_core.sh
           fi
 
           echo "Total custom packages: $(find packages -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
@@ -324,7 +322,7 @@ jobs:
           mkdir -p compiled_images
 
           if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-            for t in openclash-passwall neko-passwall neko-openclash openclash-passwall-neko openclash passwall neko no-tunnel; do
+            for t in openclash-passwall nikki-passwall nikki-openclash openclash-passwall-nikki openclash passwall nikki no-tunnel; do
               echo "Building with VPN: $t"
               [ "$CLEAN" == "true" ] && echo "Running make clean" && make clean
               time bash make-build.sh "$PROFILE" "$t"

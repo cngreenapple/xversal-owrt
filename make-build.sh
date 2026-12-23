@@ -23,22 +23,22 @@ kmod-phy-broadcom kmod-phylib-broadcom kmod-tg3"
 # Tunnel option
 OPENCLASH_FW3="coreutils-nohup bash iptables dnsmasq-full curl ca-certificates ipset ip-full iptables-mod-tproxy iptables-mod-extra libcap libcap-bin ruby ruby-yaml kmod-tun unzip luci-compat luci luci-base luci-app-openclash"
 OPENCLASH_FW4="coreutils-nohup bash dnsmasq-full curl ca-certificates ipset ip-full libcap libcap-bin ruby ruby-yaml kmod-tun kmod-inet-diag unzip kmod-nft-tproxy luci-compat luci luci-base luci-app-openclash"
-NEKO="bash kmod-tun php8 php8-cgi luci-app-neko"
+NIKKI="nikki luci-app-nikki mihomo-meta yq kmod-inet-diag kmod-nft-socket kmod-nft-tproxy kmod-tun kmod-dummy ca-bundle curl ip-full"
 PASSWALL="chinadns-ng resolveip dns2socks dns2tcp ipt2socks microsocks tcping xray-core xray-plugin luci-app-passwall"
 if [ "$2" == "openclash" ]; then
     PACKAGES+=" $([ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ] && echo "$OPENCLASH_FW3" || echo "$OPENCLASH_FW4")"
-elif [ "$2" == "neko" ]; then
-    PACKAGES+=" $NEKO"
+elif [ "$2" == "nikki" ]; then
+    PACKAGES+=" $NIKKI"
 elif [ "$2" == "passwall" ]; then
     PACKAGES+=" $PASSWALL"
-elif [ "$2" == "neko-openclash" ]; then
-    PACKAGES+=" $([ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ] && echo "$OPENCLASH_FW3" || echo "$OPENCLASH_FW4") $NEKO"
+elif [ "$2" == "nikki-openclash" ]; then
+    PACKAGES+=" $([ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ] && echo "$OPENCLASH_FW3" || echo "$OPENCLASH_FW4") $NIKKI"
 elif [ "$2" == "openclash-passwall" ]; then
     PACKAGES+=" $([ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ] && echo "$OPENCLASH_FW3" || echo "$OPENCLASH_FW4") $PASSWALL"
-elif [ "$2" == "neko-passwall" ]; then
-    PACKAGES+=" $NEKO $PASSWALL"
-elif [ "$2" == "openclash-passwall-neko" ]; then
-    PACKAGES+=" $([ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ] && echo "$OPENCLASH_FW3" || echo "$OPENCLASH_FW4") $NEKO $PASSWALL"
+elif [ "$2" == "nikki-passwall" ]; then
+    PACKAGES+=" $NIKKI $PASSWALL"
+elif [ "$2" == "openclash-passwall-nikki" ]; then
+    PACKAGES+=" $([ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ] && echo "$OPENCLASH_FW3" || echo "$OPENCLASH_FW4") $NIKKI $PASSWALL"
 fi
 
 # 
@@ -122,7 +122,7 @@ fi
 # OpenWrt 25.12+ uses apk; exclude packages with no apk source in 25.12 feeds
 if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "25" ]; then
     # common to both bases: no apk package available
-    EXCLUDED+=" -uqmi -umbim -xmm-modem -luci-app-poweroff -luci-app-log-viewer -luci-app-temp-status -luci-app-cpu-status-mini -chinadns-ng -dns2socks -dns2tcp -ipt2socks -tcping -xray-plugin -luci-app-neko"
+    EXCLUDED+=" -uqmi -umbim -xmm-modem -luci-app-poweroff -luci-app-log-viewer -luci-app-temp-status -luci-app-cpu-status-mini -chinadns-ng -dns2socks -dns2tcp -ipt2socks -tcping -xray-plugin"
     if [ "${RELEASE_BRANCH%:*}" == "openwrt" ]; then
         # openwrt 25.12 official feed lacks these (immortalwrt 25.12 has them)
         EXCLUDED+=" -luci-app-ramfree -luci-app-oled -luci-theme-argon -luci-app-argon-config"
