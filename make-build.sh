@@ -67,7 +67,10 @@ fi
 # PACKAGES+=" luci-app-base64"
 
 # Argon Theme
-PACKAGES+=" luci-theme-argon luci-app-argon-config"
+# The theme itself is vendored into files/ (v2.3.2 lua templates + css/js/icon/fonts)
+# and luci-app-argon-config v0.9 lua CBI is vendored too, so both upstream packages
+# are excluded below. luci-compat provides the Lua CBI/controller runtime they need.
+PACKAGES+=" luci-compat"
 
 # Alpha Theme
 PACKAGES+=" luci-theme-alpha luci-app-alpha-config"
