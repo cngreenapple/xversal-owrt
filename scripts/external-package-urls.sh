@@ -80,6 +80,7 @@ fi
 if [ "$PKG_EXT" == "apk" ]; then
     # 25.12+ apk: only repos that publish .apk assets
     files2+=(
+        "luci-app-tinyfm|https://api.github.com/repos/Maizil41/luci-app-tinyfm/releases/latest"
         "luci-app-sms-tool-js|https://api.github.com/repos/4IceG/luci-app-sms-tool-js/releases/latest"
         "luci-app-3ginfo-lite|https://api.github.com/repos/4IceG/luci-app-3ginfo-lite/releases/latest"
         "luci-app-modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
@@ -93,6 +94,7 @@ else
     # 24.10 and older ipk
     files2+=(
         "luci-app-adguardhome|https://api.github.com/repos/kongfl888/luci-app-adguardhome/releases/latest"
+        "luci-app-tinyfm|https://api.github.com/repos/Maizil41/luci-app-tinyfm/releases/latest"
         "luci-app-sms-tool-js|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
         "luci-app-modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
         "modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
