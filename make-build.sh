@@ -119,15 +119,18 @@ elif [ "${RELEASE_BRANCH%:*}" == "immortalwrt" ]; then
     fi
 fi
 
+# Argon theme is vendored into files/ (v2.3.2 lua templates + css/js/icon/fonts),
+# so the upstream package is excluded on every branch: v3.x ships ucode .ut
+# templates that would conflict with the vendored lua .htm templates.
+EXCLUDED+=" -luci-theme-argon -luci-app-argon-config"
+
 # OpenWrt 25.12+ uses apk; exclude packages with no apk source in 25.12 feeds
 if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "25" ]; then
     # common to both bases: no apk package available
     EXCLUDED+=" -uqmi -umbim -xmm-modem -luci-app-poweroff -luci-app-log-viewer -luci-app-temp-status -luci-app-cpu-status-mini -chinadns-ng -dns2socks -dns2tcp -ipt2socks -tcping -xray-plugin -luci-app-qtun"
     if [ "${RELEASE_BRANCH%:*}" == "openwrt" ]; then
         # openwrt 25.12 official feed lacks these (immortalwrt 25.12 has them)
-        EXCLUDED+=" -luci-app-ramfree -luci-app-oled -luci-theme-argon -luci-app-argon-config"
-    elif [ "${RELEASE_BRANCH%:*}" == "immortalwrt" ]; then
-        EXCLUDED+=" -luci-app-argon-config"
+        EXCLUDED+=" -luci-app-ramfree -luci-app-oled"
     fi
 fi
 

@@ -5,10 +5,10 @@
 # change to your drive path and uncomment below
 #mount_hdd /dev/sda1 /mnt/sda1
 
-# Self-heal argon theme: on 25.12 openwrt luci-theme-argon is not packaged,
-# so a stale mediaurlbase pointing at /luci-static/argon makes LuCI crash
-# with "Failed to load template 'themes/argon/footer'". If the footer
-# template is missing, reset to the default theme. Runs every boot.
+# Self-heal argon theme: argon is vendored into files/ (v2.3.2 lua templates),
+# so the footer template should always exist. If it is somehow missing while
+# mediaurlbase still points at /luci-static/argon, LuCI would crash with
+# "Failed to load template 'themes/argon/footer'" - reset to the default theme.
 if [ -z "$(ls /usr/lib/lua/luci/view/themes/argon/footer.htm 2>/dev/null)" ] \
    && [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/argon" ]; then
   echo "[rc.local] argon footer missing, resetting to default theme"

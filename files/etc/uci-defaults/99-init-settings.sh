@@ -213,27 +213,23 @@ uci set firewall.samba_smb_nt.proto="tcp"
 uci set firewall.samba_smb_nt.target="NOTRACK"
 uci commit firewall
 
-# set argon as default theme (only when the theme files are actually present;
-# on 25.12 openwrt luci-theme-argon is excluded from the build, so the argon
-# static assets are missing and forcing it makes LuCI crash with
-# "Failed to load template 'themes/argon/footer'". Detect and self-heal:
-# if a stale mediaurlbase points at argon but the footer template is absent,
-# reset it back to the default theme.
+# set argon as default theme.
+# Argon is vendored into files/ (v2.3.2 lua templates + css/js/icon/fonts), so it
+# works on 25.12 where the package is unavailable. Only enable when the footer
+# template exists, otherwise LuCI crashes with
+# "Failed to load template 'themes/argon/footer'".
 echo "Setup Default Theme"
-argon_ok=1
-if pkg_installed luci-theme-argon 2>/dev/null \
-   && [ -f /usr/lib/lua/luci/view/themes/argon/footer.htm ] \
-   && [ -f /usr/lib/lua/luci/view/themes/argon/header.htm ]; then
-  argon_ok=0
-fi
-if [ "$argon_ok" = "0" ]; then
-  uci set luci.main.mediaurlbase='/luci-static/argon' && uci commit luci
+if [ -f /usr/lib/lua/luci/view/themes/argon/footer.htm ]; then
+  uci set luci.themes.Argon='/luci-static/argon'
+  uci set luci.main.mediaurlbase='/luci-static/argon'
+  uci commit luci
   echo "Argon theme set as default."
 else
   echo "Argon theme unavailable, resetting to default theme."
   uci -q delete luci.main.mediaurlbase
   uci commit luci
 fi
+chmod +x /usr/libexec/argon/online_wallpaper 2>/dev/null
 
 echo "Setup misc settings"
 # remove login password required when accessing terminal
