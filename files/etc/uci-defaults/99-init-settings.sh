@@ -260,6 +260,22 @@ chmod +x /etc/init.d/vnstat_backup
 bash /etc/init.d/vnstat_backup enable
 chmod +x /www/vnstati/vnstati.sh
 
+# netdata (netmon page iframe target)
+[ -x /etc/init.d/netdata ] && /etc/init.d/netdata enable && /etc/init.d/netdata restart
+
+# tinyfm: apk postinst may not unpack the web root; do it here as a safety net
+if [ -f /www/tinyfm/index.tgz ]; then
+  mkdir -p /www/tinyfm
+  tar -C /www/tinyfm -xzf /www/tinyfm/index.tgz
+  rm -f /www/tinyfm/index.tgz
+fi
+[ -d /www/tinyfm ] && [ ! -e /www/tinyfm/rootfs ] && ln -s / /www/tinyfm/rootfs
+[ -d /www/tinyfm ] && [ ! -e /www/tinyfm/openclash ] && ln -s /etc/openclash /www/tinyfm/openclash
+# raise php upload limits for the file manager
+if [ -f /etc/php.ini ]; then
+  sed -Ei "s|^(memory_limit) *=.*$|\1 = 16M|; s|^(post_max_size) *=.*$|\1 = 5G|; s|^(upload_max_filesize) *=.*$|\1 = 2G|; s|^(max_file_uploads) *=.*$|\1 = 200|" /etc/php.ini
+fi
+
 # adjusting app catagory
 sed -i 's/services/nas/g' /usr/lib/lua/luci/controller/aria2.lua 2>/dev/null || sed -i 's/services/nas/g' /usr/share/luci/menu.d/luci-app-aria2.json
 sed -i 's/services/nas/g' /usr/share/luci/menu.d/luci-app-samba4.json

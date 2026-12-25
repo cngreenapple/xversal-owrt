@@ -100,7 +100,6 @@ else
         "modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
         "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
         "luci-app-3ginfo-lite|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
-        "luci-app-netmonitor|https://api.github.com/repos/rtaserver/rta-packages/releases"
         "luci-app-base64|https://api.github.com/repos/rtaserver/rta-packages/releases"
         "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
         "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"

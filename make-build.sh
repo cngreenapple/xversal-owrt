@@ -82,7 +82,7 @@ PACKAGES+=" luci-theme-alpha luci-app-alpha-config"
 # PACKAGES+=" quickstart luci-app-quickstart"
 
 # PHP8
-PACKAGES+=" libc php8 php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring coreutils-stat zoneinfo-asia"
+PACKAGES+=" libc php8 php8-cgi php8-fastcgi php8-fpm php8-mod-session php8-mod-ctype php8-mod-fileinfo php8-mod-zip php8-mod-iconv php8-mod-mbstring coreutils-stat zoneinfo-asia"
 
 # Misc and some custom .ipk files
 misc=""
@@ -109,7 +109,7 @@ if [ "$TYPE" == "AMLOGIC" ]; then
     EXCLUDED+=" -procd-ujail"
 fi
 
-PACKAGES+=" $misc zram-swap adb parted losetup resize2fs luci luci-ssl block-mount luci-app-poweroff luci-app-log-viewer luci-app-ramfree htop bash curl wget-ssl tar unzip unrar gzip jq luci-app-ttyd nano httping screen openssh-sftp-server luci-app-qtun luci-app-tinyfm"
+PACKAGES+=" $misc zram-swap adb parted losetup resize2fs luci luci-ssl block-mount luci-app-poweroff luci-app-log-viewer luci-app-ramfree htop bash curl wget-ssl tar unzip unrar gzip jq luci-app-ttyd nano httping screen openssh-sftp-server luci-app-qtun luci-app-tinyfm netdata"
 
 # Exclude package (must use - before packages name)
 EXCLUDED=""
@@ -126,6 +126,11 @@ fi
 # so the upstream package is excluded on every branch: v3.x ships ucode .ut
 # templates that would conflict with the vendored lua .htm templates.
 EXCLUDED+=" -luci-theme-argon -luci-app-argon-config"
+
+# 21.02 ships php7 only; luci-app-tinyfm requires php8
+if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "21" ]; then
+    EXCLUDED+=" -luci-app-tinyfm"
+fi
 
 # OpenWrt 25.12+ uses apk; exclude packages with no apk source in 25.12 feeds
 if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "25" ]; then
