@@ -260,6 +260,19 @@ chmod +x /etc/init.d/vnstat_backup
 bash /etc/init.d/vnstat_backup enable
 chmod +x /www/vnstati/vnstati.sh
 
+# vnstat: track the real LAN interface (br-lan on bridged boards, eth0/end0 otherwise)
+vn_iface=""
+for i in br-lan eth0 end0 eth1; do
+  [ -d "/sys/class/net/$i" ] && { vn_iface="$i"; break; }
+done
+if [ -n "$vn_iface" ]; then
+  uci -q delete vnstat.@vnstat[0].interface
+  uci add_list vnstat.@vnstat[0].interface="$vn_iface"
+  uci commit vnstat
+  [ -x /etc/init.d/vnstat ] && /etc/init.d/vnstat enable && /etc/init.d/vnstat restart
+  /www/vnstati/vnstati.sh >/dev/null 2>&1
+fi
+
 # netdata (netmon page iframe target)
 [ -x /etc/init.d/netdata ] && /etc/init.d/netdata enable && /etc/init.d/netdata restart
 

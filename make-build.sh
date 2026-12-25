@@ -69,8 +69,9 @@ fi
 # Argon Theme
 # The theme itself is vendored into files/ (v2.3.2 lua templates + css/js/icon/fonts)
 # and luci-app-argon-config v0.9 lua CBI is vendored too, so both upstream packages
-# are excluded below. luci-compat provides the Lua CBI/controller runtime they need.
-PACKAGES+=" luci-compat"
+# are excluded below. luci-compat provides the Lua CBI/controller runtime they need,
+# luci-lib-ipkg provides luci.model.ipkg (used by argon-config.lua).
+PACKAGES+=" luci-compat luci-lib-ipkg"
 
 # Alpha Theme
 PACKAGES+=" luci-theme-alpha luci-app-alpha-config"
@@ -109,7 +110,7 @@ if [ "$TYPE" == "AMLOGIC" ]; then
     EXCLUDED+=" -procd-ujail"
 fi
 
-PACKAGES+=" $misc zram-swap adb parted losetup resize2fs luci luci-ssl block-mount luci-app-poweroff luci-app-log-viewer luci-app-ramfree htop bash curl wget-ssl tar unzip unrar gzip jq luci-app-ttyd nano httping screen openssh-sftp-server luci-app-qtun luci-app-tinyfm netdata"
+PACKAGES+=" $misc zram-swap adb parted losetup resize2fs luci luci-ssl block-mount luci-app-poweroff luci-app-log-viewer luci-app-ramfree htop bash curl wget-ssl tar unzip unrar gzip jq luci-app-ttyd nano httping screen openssh-sftp-server luci-app-qtun luci-app-tinyfm netdata vnstat2 vnstati2 luci-app-vnstat2"
 
 # Exclude package (must use - before packages name)
 EXCLUDED=""

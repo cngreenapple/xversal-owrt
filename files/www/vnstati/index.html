@@ -1,3 +1,28 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
-<html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vnStat</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #2c3e50; color: #fff; }
+    h2 { text-align: center; }
+    .grid { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+    .card { background: #34495e; border-radius: 10px; padding: 12px; text-align: center; }
+    .card img { max-width: 100%; height: auto; display: block; }
+    .card span { display: block; margin-bottom: 8px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>vnStat Network Statistics</h2>
+  <div class="grid">
+    <div class="card"><span>Summary</span><img src="br-lan_vnstat_s.png" alt="Summary"></div>
+    <div class="card"><span>Last 5 Minutes</span><img src="br-lan_vnstat_5.png" alt="5 Minute"></div>
+    <div class="card"><span>Hourly</span><img src="br-lan_vnstat_h.png" alt="Hourly"></div>
+    <div class="card"><span>Daily</span><img src="br-lan_vnstat_d.png" alt="Daily"></div>
+    <div class="card"><span>Monthly</span><img src="br-lan_vnstat_m.png" alt="Monthly"></div>
+    <div class="card"><span>Yearly</span><img src="br-lan_vnstat_y.png" alt="Yearly"></div>
+    <div class="card"><span>Top 10 Days</span><img src="br-lan_vnstat_t.png" alt="Top 10"></div>
+  </div>
+</body>
 </html>
