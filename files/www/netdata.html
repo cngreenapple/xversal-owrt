@@ -84,7 +84,7 @@
     .charts {
       flex: 0 0 auto;
       display: grid;
-      grid-template-columns: 1.5fr 1fr 1.5fr 1fr 1fr 1fr 1fr;
+      grid-template-columns: repeat(12, 1fr);
       gap: 8px;
       align-items: stretch;
     }
@@ -98,6 +98,11 @@
       display: flex;
       flex-direction: column;
     }
+
+    /* row 1: Modem A, LAN, Modem B */
+    .chart.wide { grid-column: span 4; }
+    /* row 2: Net Inbound, Net Outbound, CPU, RAM */
+    .chart.narrow { grid-column: span 3; }
 
     .chart .label {
       font-size: 11px;
@@ -198,12 +203,14 @@
 
     /* ---- responsive ---- */
     @media (max-width: 900px) {
-      .charts { grid-template-columns: repeat(4, 1fr); }
+      .chart.wide { grid-column: span 4; }
+      .chart.narrow { grid-column: span 6; }
       .chart .label { font-size: 10px; }
     }
 
     @media (max-width: 600px) {
-      .charts { grid-template-columns: repeat(2, 1fr); }
+      .chart.wide { grid-column: span 6; }
+      .chart.narrow { grid-column: span 6; }
       .thumbnail { flex: 0 1 60px; }
     }
   </style>
@@ -221,7 +228,7 @@
   </div>
 
   <div class="charts">
-    <div class="chart">
+    <div class="chart wide">
       <div class="label">Modem A</div>
       <div class="body" data-netdata="net.eth2"
            data-chart-library="gauge"
@@ -238,7 +245,7 @@
            data-colors="#002b49"></div>
     </div>
 
-    <div class="chart">
+    <div class="chart wide">
       <div class="label">LAN</div>
       <div class="body" data-netdata="net.br-lan"
            data-chart-library="easypiechart"
@@ -249,7 +256,7 @@
            data-colors="#36a8f7"></div>
     </div>
 
-    <div class="chart">
+    <div class="chart wide">
       <div class="label">Modem B</div>
       <div class="body" data-netdata="net.eth3"
            data-chart-library="gauge"
@@ -266,7 +273,7 @@
            data-colors="#002b49"></div>
     </div>
 
-    <div class="chart">
+    <div class="chart narrow">
       <div class="label">Net Inbound</div>
       <div class="body" data-netdata="system.net"
            data-dimensions="received"
@@ -278,7 +285,19 @@
            data-colors="#36a8f7"></div>
     </div>
 
-    <div class="chart">
+    <div class="chart narrow">
+      <div class="label">Net Outbound</div>
+      <div class="body" data-netdata="system.net"
+           data-dimensions="sent"
+           data-chart-library="easypiechart"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-common-units="system.net.mainhead"
+           data-colors="#36a8f7"></div>
+    </div>
+
+    <div class="chart narrow">
       <div class="label">CPU</div>
       <div class="body" data-netdata="system.cpu"
            data-chart-library="easypiechart"
@@ -290,7 +309,7 @@
            data-colors="#36a8f7"></div>
     </div>
 
-    <div class="chart">
+    <div class="chart narrow">
       <div class="label">Used RAM</div>
       <div class="body" data-netdata="system.ram"
            data-dimensions="used|buffers|active|wired"
@@ -301,18 +320,6 @@
            data-width="100%"
            data-height="100%"
            data-points="720"
-           data-colors="#36a8f7"></div>
-    </div>
-
-    <div class="chart">
-      <div class="label">Net Outbound</div>
-      <div class="body" data-netdata="system.net"
-           data-dimensions="sent"
-           data-chart-library="easypiechart"
-           data-width="100%"
-           data-height="100%"
-           data-points="720"
-           data-common-units="system.net.mainhead"
            data-colors="#36a8f7"></div>
     </div>
   </div>
