@@ -9,7 +9,7 @@ if [ "$CURMAJOR" == "25" ]; then PKG_EXT="apk"; else PKG_EXT="ipk"; fi
 gh_asset() {
     # $1 repo, $2 asset name prefix, $3 preferred ext
     local repo="$1" prefix="$2" ext="${3:-$PKG_EXT}"
-    curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/$repo/releases/latest" \
+    curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/$repo/releases/latest" \
         | grep -oE '"browser_download_url": *"[^"]*"' \
         | sed 's/"browser_download_url": *//' \
         | sed 's/"//g' \
@@ -29,7 +29,7 @@ else
     nikki_branch_tag="openwrt-$CURVER"
 fi
 nikki_file="nikki_${ARCH_3}-${nikki_branch_tag}.tar.gz"
-nikki_file_down="$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep -oE "https://[^\"]*/download/[^\"]*/${nikki_file}" | head -n 1)"
+nikki_file_down="$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases" | grep -oE "https://[^\"]*/download/[^\"]*/${nikki_file}" | head -n 1)"
 if [ -z "$nikki_file_down" ]; then
     echo "Warning: nikki asset [$nikki_file] not found; skipping nikki on $BRANCH"
 fi
@@ -65,7 +65,7 @@ passwall_pkgs=(chinadns-ng dns2tcp dns2socks ipt2socks microsocks tcping xray-pl
 # resolve exact versioned filenames from the sourceforge index (apk names use -version, ipk use _version)
 resolve_passwall_pkgs() {
     local idx url name
-    idx=$(curl -sL "https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-$CURVER/$ARCH_3/passwall_packages/")
+    idx=$(curl -sL --retry 3 --retry-delay 2 --retry-all-errors "https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-$CURVER/$ARCH_3/passwall_packages/")
     passwall_ipk_packages=()
     for name in "${passwall_pkgs[@]}"; do
         if [ "$PKG_EXT" == "apk" ]; then
@@ -85,7 +85,7 @@ resolve_passwall_pkgs() {
 # otherwise apk rejects it ("package mentioned in index not found" / version mismatch).
 resolve_passwall_luci() {
     local idx url
-    idx=$(curl -sL "https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-$CURVER/$ARCH_3/passwall_luci/")
+    idx=$(curl -sL --retry 3 --retry-delay 2 --retry-all-errors "https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-$CURVER/$ARCH_3/passwall_luci/")
     if [ "$PKG_EXT" == "apk" ]; then
         url=$(echo "$idx" | grep -oE "luci-app-passwall-[0-9][^\"<]*\.apk" | sort -V | tail -n 1)
     else
@@ -154,7 +154,7 @@ fi
 dl_qtun() {
     echo "Downloading qtun packages"
     local url
-    url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/de-quenx/luci-app-qtun/releases/latest" \
+    url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/de-quenx/luci-app-qtun/releases/latest" \
         | grep -oE "https://[^\"]*luci-app-qtun[_-][0-9a-zA-Z\._~-]*_${ARCH_3}\.${PKG_EXT}" | sort -V | tail -n 1)
     if [ -z "$url" ]; then
         echo "Warning: qtun asset not found for ${ARCH_3} ${PKG_EXT}"
@@ -183,9 +183,9 @@ dl_fusiontunx() {
     local ft_prefix="fusiontunx_"
     [ "$PKG_EXT" == "apk" ] && ft_prefix="fusiontunx-"
     local luci_url core_url
-    luci_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    luci_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*luci-app-fusiontunx[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
-    core_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    core_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*${ft_prefix}[^\"]*${ARCH_3}[^\"]*\.${PKG_EXT}" | sort -V | tail -n 1)
     if [ -z "$luci_url" ] || [ -z "$core_url" ]; then
         echo "Warning: FusionTunX assets not found for ${ARCH_3} ${PKG_EXT}"
@@ -211,9 +211,9 @@ dl_clashoo() {
     local co_prefix="clashoo_"
     [ "$PKG_EXT" == "apk" ] && co_prefix="clashoo-"
     local luci_url core_url
-    luci_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    luci_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*luci-app-clashoo[^\"]*(${ARCH_3}|all)\.${PKG_EXT}" | sort -V | tail -n 1)
-    core_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    core_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*${co_prefix}[^\"]*${ARCH_3}\.${PKG_EXT}" | grep -vi "luci-app" | sort -V | tail -n 1)
     if [ -z "$luci_url" ] || [ -z "$core_url" ]; then
         echo "Warning: Clashoo assets not found for ${ARCH_3} ${PKG_EXT}"
@@ -245,10 +245,10 @@ dl_passwallssh() {
     [ "$CURVER" == "23.05" ] && ver_major="24"
     local api="https://api.github.com/repos/de-quenx/Passwall-SSH/releases/latest"
     local url
-    url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*passwall-ssh_${ver_major}_[0-9\.]+_${ARCH_3}\.${PKG_EXT}" | sort -V | tail -n 1)
     if [ -z "$url" ]; then
-        url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
             | grep -oE "https://[^\"]*passwall-ssh_[0-9]+_[0-9\.]+_${ARCH_3}\.${PKG_EXT}" | sort -V | tail -n 1)
     fi
     if [ -z "$url" ]; then
@@ -286,9 +286,9 @@ dl_neko() {
     echo "Downloading neko packages"
     local api="https://api.github.com/repos/nosignals/openwrt-neko/releases"
     local luci_url core_url
-    luci_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    luci_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*luci-app-neko[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
-    core_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    core_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE "https://[^\"]*(mihomo|sing-box)[_-][0-9a-zA-Z\._~-]*_${ARCH_3}\.ipk" | sort -V | tail -n 1)
     if [ -z "$luci_url" ]; then
         echo "Warning: neko asset not found"
