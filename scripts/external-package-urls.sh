@@ -8,21 +8,29 @@ CURMAJOR="$(echo "$BRANCH" | cut -d'.' -f1)"
 CURVER="$(echo "$BRANCH" | cut -d'.' -f1-2)"
 if [ "$CURMAJOR" == "25" ]; then PKG_EXT="apk"; else PKG_EXT="ipk"; fi
 
+# OpenWrt feed index lives at releases/packages-$CURVER/ (NOT releases/$CURVER/packages/
+# which 404s — that path only carries .tar.xz / images). Snapshots use snapshots/packages/.
+if [ "$BRANCH" == "snapshots" ]; then
+    FEED="https://downloads.${RELEASE_BRANCH%:*}.org/snapshots/packages"
+else
+    FEED="https://downloads.${RELEASE_BRANCH%:*}.org/releases/packages-$CURVER"
+fi
+
 # Download packages from official snapshots, stable repo's urls and custom repo's.
 {
 files1_ipk=(
-    "luci-proto-modemmanager|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/luci"
-    "luci-proto-mbim|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/luci"
-    "modemmanager|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
-    "libmbim|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
-    "libqmi|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
+    "luci-proto-modemmanager|$FEED/$ARCH_3/luci"
+    "luci-proto-mbim|$FEED/$ARCH_3/luci"
+    "modemmanager|$FEED/$ARCH_3/packages"
+    "libmbim|$FEED/$ARCH_3/packages"
+    "libqmi|$FEED/$ARCH_3/packages"
     "dns2tcp|https://downloads.immortalwrt.org/releases/24.10.7/packages/$ARCH_3/packages"
     "luci-app-ramfree|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
     "nikki|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
     "luci-app-nikki|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
     "luci-app-argon-config|https://downloads.immortalwrt.org/releases/packages-24.10/$ARCH_3/luci"
     "luci-theme-argon|https://downloads.immortalwrt.org/releases/packages-24.10/$ARCH_3/luci"
-    "sms-tool|https://downloads.openwrt.org/releases/$(echo "$BRANCH" | cut -d'.' -f1-2)/packages/$ARCH_3/packages"
+    "sms-tool|$FEED/$ARCH_3/packages"
     "luci-app-diskman|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
     "luci-app-disks-info|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
     "internet-detector|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/packages"
@@ -32,8 +40,8 @@ files1_ipk=(
     "luci-app-temp-status|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
     "luci-app-cpu-status-mini|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
     "luci-app-log-viewer|https://fantastic-packages.github.io/packages/releases/24.10/packages/$ARCH_3/luci"
-    "python3-speedtest-cli|https://downloads.openwrt.org/releases/packages-$(echo "$BRANCH" | cut -d'.' -f1-2)/$ARCH_3/packages"
-    "librespeed-go|https://downloads.openwrt.org/releases/packages-$(echo "$BRANCH" | cut -d'.' -f1-2)/$ARCH_3/packages"
+    "python3-speedtest-cli|$FEED/$ARCH_3/packages"
+    "librespeed-go|$FEED/$ARCH_3/packages"
 )
 
 # 25.12+ apk sources: third-party feeds (kiddin9/lrdrdn/fantastic) ship .ipk only, so nothing to
@@ -55,19 +63,16 @@ echo "#"
 for entry in "${files1[@]}"; do
     IFS="|" read -r filename1 base_url <<< "$entry"
     echo "Processing file: $filename1"
-    file_urls=$(curl -sL "$base_url" | grep -oE "${filename1}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
-    for file_url in $file_urls; do
-        if [ ! -z "$file_url" ]; then
-            echo "Downloading $file_url"
-            echo "from $base_url/$file_url"
-            curl -Lo "packages/$file_url" "$base_url/$file_url"
-            echo "Packages [$filename1] downloaded successfully!."
-            echo "#"
-            break
-        else
-            echo "Failed to retrieve packages [$filename1] because it's different from $base_url/$file_url. Retrying before exit..."
-        fi
-    done
+    file_url=$(curl -sL "$base_url" | grep -oE "${filename1}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+    if [ -n "$file_url" ]; then
+        echo "Downloading $file_url"
+        echo "from $base_url/$file_url"
+        curl -Lo "packages/$file_url" "$base_url/$file_url"
+        echo "Packages [$filename1] downloaded successfully!."
+        echo "#"
+    else
+        echo "Failed to retrieve package [$filename1] from $base_url"
+    fi
 done
 }
 
@@ -107,12 +112,11 @@ else
         "luci-app-sms-tool-js|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
         "luci-app-modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
         "modemband|https://api.github.com/repos/4IceG/luci-app-modemband/releases/latest"
-        "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
+        "luci-app-lite-watchdog|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
         "luci-app-3ginfo-lite|https://dl.openwrt.ai/releases/25.12/packages/$ARCH_3/kiddin9"
         "luci-app-base64|https://api.github.com/repos/rtaserver/rta-packages/releases"
         "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
         "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
-        "luci-app-rakitanmanager|https://api.github.com/repos/rtaserver/RakitanManager/releases/latest"
         "luci-app-tailscale|https://api.github.com/repos/asvow/luci-app-tailscale/releases/latest"
         "luci-app-ttl|https://api.github.com/repos/de-quenx/custom-x/releases/latest"
         "luci-app-ipinfo|https://api.github.com/repos/de-quenx/luci-app-ipinfo/releases/latest"
@@ -159,7 +163,11 @@ for entry in "${files2[@]}"; do
     else
         # Source: Official/custom repo
         latest_file=$(curl -sL "$base_url" | grep -oE "${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
-        file_url="${base_url%/}/$latest_file"
+        if [ -n "$latest_file" ]; then
+            file_url="${base_url%/}/$latest_file"
+        else
+            file_url=""
+        fi
     fi
 
     if [ -n "$file_url" ]; then
