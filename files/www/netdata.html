@@ -102,9 +102,9 @@
       flex-direction: column;
     }
 
-    /* row 1: Modem A, LAN, Modem B */
+    /* row 1: interface gauges */
     .chart.wide { grid-column: span 4; }
-    /* row 2: Net Inbound, Net Outbound, CPU, RAM */
+    /* row 2: system pies */
     .chart.narrow { grid-column: span 3; }
 
     .chart .label {
@@ -235,51 +235,21 @@
   </div>
 
   <div class="charts">
-    <div class="chart wide">
-      <div class="label">Modem A</div>
-      <div class="body" data-netdata="net.eth2"
-           data-chart-library="gauge"
-           data-after="-150"
-           data-width="100%"
-           data-height="78px"
-           data-points="720"
-           data-gauge-generate-gradient="[0,5,10,60,100]"
-           data-gauge-gradient-percent-color-0="#6e0a04"
-           data-gauge-gradient-percent-color-5="#6e0a04"
-           data-gauge-gradient-percent-color-10="#bf7a11"
-           data-gauge-gradient-percent-color-60="#decb00"
-           data-gauge-gradient-percent-color-100="#2ea611"
-           data-colors="#002b49"></div>
+    <!-- row 1: interface gauges, filled dynamically from netdata /api/v1/charts -->
+    <div class="chart wide" id="iface-0">
+      <div class="label">Interface</div>
+      <div class="body"></div>
+    </div>
+    <div class="chart wide" id="iface-1">
+      <div class="label">Interface</div>
+      <div class="body"></div>
+    </div>
+    <div class="chart wide" id="iface-2">
+      <div class="label">Interface</div>
+      <div class="body"></div>
     </div>
 
-    <div class="chart wide">
-      <div class="label">LAN</div>
-      <div class="body" data-netdata="net.br-lan"
-           data-chart-library="easypiechart"
-           data-after="-150"
-           data-width="100%"
-           data-height="78px"
-           data-points="720"
-           data-colors="#36a8f7"></div>
-    </div>
-
-    <div class="chart wide">
-      <div class="label">Modem B</div>
-      <div class="body" data-netdata="net.eth3"
-           data-chart-library="gauge"
-           data-after="-150"
-           data-width="100%"
-           data-height="78px"
-           data-points="720"
-           data-gauge-generate-gradient="[0,5,10,60,100]"
-           data-gauge-gradient-percent-color-0="#6e0a04"
-           data-gauge-gradient-percent-color-5="#6e0a04"
-           data-gauge-gradient-percent-color-10="#bf7a11"
-           data-gauge-gradient-percent-color-60="#decb00"
-           data-gauge-gradient-percent-color-100="#2ea611"
-           data-colors="#002b49"></div>
-    </div>
-
+    <!-- row 2: system pies -->
     <div class="chart narrow">
       <div class="label">Net Inbound</div>
       <div class="body" data-netdata="system.net"
@@ -363,6 +333,67 @@
     document.getElementById('netdata-link').href =
       window.location.protocol + '//' + window.location.host + ':19999';
 
+    /* ---- interface gauges: pick real net.* charts from netdata ---- */
+    (function () {
+      var base = window.location.protocol + '//' + window.location.host + ':19999';
+      // preferred order: physical uplink, LAN bridge, then anything else
+      var preferred = ['net.eth0', 'net.br-lan', 'net.eth1', 'net.end0', 'net.utun', 'net.tailscale0'];
+
+      function label(id) {
+        return id.replace(/^net\./, '').replace(/_/g, '-');
+      }
+
+      function render(ids) {
+        for (var i = 0; i < 3; i++) {
+          var tile = document.getElementById('iface-' + i);
+          var body = tile.querySelector('.body');
+          var lbl = tile.querySelector('.label');
+          if (!ids[i]) {
+            tile.style.display = 'none';
+            continue;
+          }
+          lbl.textContent = label(ids[i]);
+          body.setAttribute('data-netdata', ids[i]);
+          body.setAttribute('data-chart-library', 'gauge');
+          body.setAttribute('data-after', '-150');
+          body.setAttribute('data-width', '100%');
+          body.setAttribute('data-height', '78px');
+          body.setAttribute('data-points', '720');
+          body.setAttribute('data-gauge-generate-gradient', '[0,5,10,60,100]');
+          body.setAttribute('data-gauge-gradient-percent-color-0', '#6e0a04');
+          body.setAttribute('data-gauge-gradient-percent-color-5', '#6e0a04');
+          body.setAttribute('data-gauge-gradient-percent-color-10', '#bf7a11');
+          body.setAttribute('data-gauge-gradient-percent-color-60', '#decb00');
+          body.setAttribute('data-gauge-gradient-percent-color-100', '#2ea611');
+          body.setAttribute('data-colors', '#002b49');
+        }
+        if (window.NETDATA && NETDATA.parseDom) NETDATA.parseDom();
+      }
+
+      fetch(base + '/api/v1/charts')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var have = Object.keys(j.charts || {}).filter(function (k) {
+            return k.indexOf('net.') === 0;
+          });
+          var picked = [];
+          preferred.forEach(function (p) {
+            if (have.indexOf(p) !== -1 && picked.indexOf(p) === -1) picked.push(p);
+          });
+          have.forEach(function (k) {
+            if (picked.length < 3 && picked.indexOf(k) === -1) picked.push(k);
+          });
+          render(picked.slice(0, 3));
+        })
+        .catch(function () {
+          // netdata unreachable: hide the gauge row
+          for (var i = 0; i < 3; i++) {
+            document.getElementById('iface-' + i).style.display = 'none';
+          }
+        });
+    })();
+
+    /* ---- vnstati slider ---- */
     let currentIndex = 0;
 
     function changeSlide(n) {
