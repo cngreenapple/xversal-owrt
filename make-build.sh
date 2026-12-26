@@ -205,6 +205,13 @@ if [ "$(echo "$BRANCH" | cut -d'.' -f1)" == "25" ]; then
     EXCLUDED+=" -uqmi -umbim -xmm-modem -luci-app-poweroff -luci-app-log-viewer -luci-app-temp-status -luci-app-cpu-status-mini -chinadns-ng -dns2socks -dns2tcp -ipt2socks -tcping -xray-plugin"
     # ipk-only third-party feeds (fantastic-packages 24.10)
     EXCLUDED+=" -luci-app-diskman -luci-app-disks-info -internet-detector -luci-app-internet-detector -internet-detector-mod-modem-restart"
+    # ookla-speedtest apk from kwrt-packages is unreadable by apk-tools 3.0.5
+    # ("package mentioned in index not found"); no ookla apk in official 25.12 feeds
+    EXCLUDED+=" -ookla-speedtest"
+    # asvow luci-app-tailscale apk overwrites etc/config/tailscale owned by the
+    # official tailscale package; 25.12 feeds ship luci-app-tailscale-community instead
+    EXCLUDED+=" -luci-app-tailscale"
+    PACKAGES+=" luci-app-tailscale-community"
     if [ "${RELEASE_BRANCH%:*}" == "openwrt" ]; then
         # openwrt 25.12 official feed lacks these (immortalwrt 25.12 has them)
         EXCLUDED+=" -luci-app-ramfree -luci-app-oled"

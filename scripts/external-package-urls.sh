@@ -94,7 +94,6 @@ if [ "$PKG_EXT" == "apk" ]; then
         "luci-app-lite-watchdog|https://api.github.com/repos/4IceG/luci-app-lite-watchdog/releases/latest"
         "luci-theme-alpha|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
         "luci-app-alpha-config|https://api.github.com/repos/derisamedia/luci-theme-alpha/releases/latest"
-        "luci-app-tailscale|https://api.github.com/repos/asvow/luci-app-tailscale/releases/latest"
         "luci-app-ttl|https://api.github.com/repos/de-quenx/custom-x/releases/latest"
         "luci-app-ipinfo|https://api.github.com/repos/de-quenx/luci-app-ipinfo/releases/latest"
         "luci-app-eqosplus|https://api.github.com/repos/sirpdboy/luci-app-eqosplus/releases/latest"
@@ -102,7 +101,6 @@ if [ "$PKG_EXT" == "apk" ]; then
         "luci-app-5gmodem|https://api.github.com/repos/fildunsky/luci-app-5gmodem/releases/latest"
         "luci-theme-luxe|https://api.github.com/repos/de-quenx/luci-theme-luxe/releases/latest"
         "luci-theme-footstrap|https://api.github.com/repos/VizzleTF/luci-theme-footstrap/releases/latest"
-        "ookla-speedtest|https://api.github.com/repos/de-quenx/kwrt-packages/releases/latest"
     )
 else
     # 24.10 and older ipk
@@ -239,6 +237,10 @@ if [ "$CURMAJOR" == "21" ]; then
     skip_verify="$skip_verify internet-detector luci-app-internet-detector internet-detector-mod-modem-restart"
     skip_verify="$skip_verify luci-app-tailscale luci-app-lite-watchdog luci-app-ipinfo luci-app-poweroffdevice"
     skip_verify="$skip_verify luci-theme-luxe luci-theme-footstrap ookla-speedtest"
+fi
+if [ "$CURMAJOR" == "25" ]; then
+    # excluded on 25.12 (see make-build.sh EXCLUDED): no usable apk source
+    skip_verify="$skip_verify ookla-speedtest luci-app-tailscale"
 fi
 missing_pkgs=()
 for entry in "${files1[@]}" "${files2[@]}"; do
