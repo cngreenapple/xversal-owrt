@@ -67,11 +67,48 @@ on:
           - openclash
           - nikki
           - passwall
+          - qtun
+          - fusiontunx
+          - clashoo
+          - passwallssh
+          - neko
           - nikki-openclash
           - openclash-passwall
           - nikki-passwall
           - openclash-passwall-nikki
+          - openclash-qtun
+          - nikki-qtun
+          - openclash-fusiontunx
+          - nikki-fusiontunx
+          - clashoo-passwall
+          - openclash-clashoo
+          - openclash-passwallssh
+          - nikki-passwallssh
           - no-tunnel
+      rootfs_size:
+        description: "Rootfs size (MB)"
+        required: true
+        default: "1024"
+        type: choice
+        options:
+          - "512"
+          - "1024"
+          - "1280"
+          - "1792"
+          - "2048"
+      modsdcard:
+        description: "Patch SD card bootloader (s905x only)"
+        required: false
+        default: false
+        type: boolean
+      modsdcard_dtb:
+        description: "SD card DTB (s905x boards)"
+        required: false
+        default: "p212"
+        type: choice
+        options:
+          - p212
+          - b860h
       openwrt_kernel:
         description: "Kernel version"
         required: false
@@ -133,6 +170,7 @@ on:
 env:
   RELEASE_BRANCH: ${{ inputs.release_branch }}
   ROOTFS_SQUASHFS: ${{ inputs.squashfs }}
+  ROOTFS_SIZE: ${{ inputs.rootfs_size }}
   TUNNEL: ${{ inputs.tunnel }}
   CLEAN: ${{ inputs.clean }}
   TZ: Asia/Jakarta
@@ -297,16 +335,13 @@ jobs:
 
           if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
             bash scripts/tunnel_app.sh openclash-passwall-nikki
-          elif [[ "$TUNNEL" =~ passwall|nikki|openclash && "$BRANCH" != "21.02.7" ]]; then
-            bash scripts/tunnel_app.sh "$TUNNEL"
           elif [[ "$TUNNEL" == "all" && "$BRANCH" == "21.02.7" ]]; then
             bash scripts/tunnel_app.sh openclash
+          elif [[ "$TUNNEL" != "no-tunnel" ]]; then
+            bash scripts/tunnel_app.sh "$TUNNEL"
           fi
 
-          if [[ "$TUNNEL" =~ openclash ]]; then bash scripts/clash-core.sh; fi
-          if [[ "$TUNNEL" == "all" || "$TUNNEL" == "openclash-passwall-nikki" ]]; then
-            bash scripts/clash-core.sh
-          fi
+          if [[ "$TUNNEL" == *openclash* || "$TUNNEL" == "all" ]]; then bash scripts/clash-core.sh; fi
 
           echo "Total custom packages: $(find packages -type f \( -name '*.ipk' -o -name '*.apk' \) | wc -l)"
           ls packages
@@ -322,7 +357,7 @@ jobs:
           mkdir -p compiled_images
 
           if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-            for t in openclash-passwall nikki-passwall nikki-openclash openclash-passwall-nikki openclash passwall nikki no-tunnel; do
+            for t in openclash-passwall nikki-passwall nikki-openclash openclash-passwall-nikki openclash passwall nikki qtun fusiontunx clashoo passwallssh neko openclash-qtun nikki-qtun openclash-fusiontunx nikki-fusiontunx clashoo-passwall openclash-clashoo openclash-passwallssh nikki-passwallssh no-tunnel; do
               echo "Building with VPN: $t"
               [ "$CLEAN" == "true" ] && echo "Running make clean" && make clean
               time bash make-build.sh "$PROFILE" "$t"
@@ -379,6 +414,17 @@ jobs:
           for file in *rootfs.tar.gz; do
             mv "$file" "Action_$(basename "$file" .tar.gz)_$TUNNEL$([ "$REVISION_TAG" == "true" ] && echo _rev).tar.gz"
           done
+
+          if [ "${{ inputs.modsdcard }}" == "true" ]; then
+            case "${{ inputs.modsdcard_dtb }}" in
+              b860h) dtb="meson-gxl-s905x-b860h.dtb" ;;
+              *)     dtb="meson-gxl-s905x-p212.dtb" ;;
+            esac
+            for img in *.img.gz; do
+              [ -f "$img" ] || continue
+              bash "$GITHUB_WORKSPACE/origin/scripts/modsdcard.sh" "$img" "$dtb" "${{ inputs.modsdcard_dtb }}"
+            done
+          fi
 
           if wget -q "https://github.com/cngreenapple/xversal-owrt/releases/download/tvbox-${{ env.openwrt_board }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums"; then
             rm -f *.sha && sha256sum *.gz >> sha256sums

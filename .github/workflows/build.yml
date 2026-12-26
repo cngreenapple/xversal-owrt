@@ -47,11 +47,35 @@ on:
           - openclash
           - nikki
           - passwall
+          - qtun
+          - fusiontunx
+          - clashoo
+          - passwallssh
+          - neko
           - nikki-openclash
           - openclash-passwall
           - nikki-passwall
           - openclash-passwall-nikki
+          - openclash-qtun
+          - nikki-qtun
+          - openclash-fusiontunx
+          - nikki-fusiontunx
+          - clashoo-passwall
+          - openclash-clashoo
+          - openclash-passwallssh
+          - nikki-passwallssh
           - no-tunnel
+      rootfs_size:
+        description: "Rootfs size (MB)"
+        required: true
+        default: "1024"
+        type: choice
+        options:
+          - "512"
+          - "1024"
+          - "1280"
+          - "1792"
+          - "2048"
       clean:
         description: "Do 'make clean' for each run"
         required: false
@@ -81,6 +105,7 @@ on:
 env:
   RELEASE_BRANCH: ${{ inputs.release_branch }}
   ROOTFS_SQUASHFS: ${{ inputs.squashfs }}
+  ROOTFS_SIZE: ${{ inputs.rootfs_size }}
   TUNNEL: ${{ inputs.tunnel }}
   CLEAN: ${{ inputs.clean }}
   TZ: Asia/Jakarta
@@ -109,7 +134,7 @@ jobs:
 
       - name: Checking Tunnel Option
         run: |
-          if [[ ("$TUNNEL" == "nikki" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "nikki-passwall" || "$TUNNEL" == "nikki-openclash" || "$TUNNEL" == "openclash-passwall-nikki") && "${RELEASE_BRANCH#*:}" == "21.02.7" ]]; then
+          if [[ ("$TUNNEL" == "nikki" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "nikki-passwall" || "$TUNNEL" == "nikki-openclash" || "$TUNNEL" == "openclash-passwall-nikki" || "$TUNNEL" == "qtun" || "$TUNNEL" == "fusiontunx" || "$TUNNEL" == "clashoo" || "$TUNNEL" == "passwallssh" || "$TUNNEL" == "neko" || "$TUNNEL" == "openclash-qtun" || "$TUNNEL" == "nikki-qtun" || "$TUNNEL" == "openclash-fusiontunx" || "$TUNNEL" == "nikki-fusiontunx" || "$TUNNEL" == "clashoo-passwall" || "$TUNNEL" == "openclash-clashoo" || "$TUNNEL" == "openclash-passwallssh" || "$TUNNEL" == "nikki-passwallssh") && "${RELEASE_BRANCH#*:}" == "21.02.7" ]]; then
             echo "Cannot continue the process because the selected tunnel [ $TUNNEL ]"
             echo "only support for newer branch with fw4 firewall!"
             exit 1
@@ -118,10 +143,46 @@ jobs:
           fi
 
   #-----------------------------------------------------------------------------------
+  # dispatch one workflow run per tunnel when tunnel == all
+  #-----------------------------------------------------------------------------------
+  orchestrator:
+    needs: prebuild
+    if: inputs.tunnel == 'all'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Trigger Workflows Sequentially
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${RELEASE_BRANCH#*:}" == "21.02.7" ]; then
+            TUNNELS=("openclash" "no-tunnel")
+          else
+            TUNNELS=("openclash-passwall" "nikki-passwall" "nikki-openclash" "openclash-passwall-nikki" "openclash" "passwall" "nikki" "qtun" "fusiontunx" "clashoo" "passwallssh" "neko" "openclash-qtun" "nikki-qtun" "openclash-fusiontunx" "nikki-fusiontunx" "clashoo-passwall" "openclash-clashoo" "openclash-passwallssh" "nikki-passwallssh" "no-tunnel")
+          fi
+          for t in "${TUNNELS[@]}"; do
+            echo "Dispatching tunnel: $t"
+            gh workflow run build.yml \
+              -f target="${{ inputs.target }}" \
+              -f release_branch="${{ inputs.release_branch }}" \
+              -f tunnel="$t" \
+              -f rootfs_size="${{ inputs.rootfs_size }}" \
+              -f clean="${{ inputs.clean }}" \
+              -f squashfs="${{ inputs.squashfs }}" \
+              -f upload-artifacts="${{ inputs.upload-artifacts }}" \
+              -f upload-prerelease="${{ inputs.upload-prerelease }}" \
+              -f revision-tag="${{ inputs.revision-tag }}"
+            sleep 120
+          done
+
+  #-----------------------------------------------------------------------------------
   # build matrix of targets with packages + tunnel
   #-----------------------------------------------------------------------------------
   standard:
     needs: prebuild
+    if: inputs.tunnel != 'all'
     runs-on: ubuntu-latest
     name: "${{ matrix.target }}; ${{ inputs.tunnel }}"
     permissions:
@@ -246,20 +307,10 @@ jobs:
           bash scripts/builder-patch.sh
           bash scripts/agh-core.sh
           bash scripts/misc.sh
-          if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-              echo "VPN Client: $TUNNEL"
-              bash scripts/tunnel_app.sh openclash-passwall-nikki
-          elif [[ ("$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "nikki-passwall" || "$TUNNEL" == "nikki-openclash" || "$TUNNEL" == "openclash-passwall-nikki") && "$BRANCH" != "21.02.7" || "$TUNNEL" == "openclash" || "$TUNNEL" == "nikki" ]]; then
-              echo "VPN Client: $TUNNEL"
-              bash scripts/tunnel_app.sh "$TUNNEL"
-          elif [[ "$TUNNEL" == "all" && "$BRANCH" = "21.02.7" ]]; then
-              echo "VPN Client: $TUNNEL"
-              bash scripts/tunnel_app.sh openclash
-          else
-              echo "No VPN Client selected"
+          if [[ "$TUNNEL" != "no-tunnel" ]]; then
+            bash scripts/tunnel_app.sh "$TUNNEL"
           fi
-          if [ "$TUNNEL" = "openclash" ] || [ "$TUNNEL" = "openclash-passwall" ]; then bash scripts/clash-core.sh; fi
-          if [ "$TUNNEL" = "openclash-passwall-nikki" ] || [ "$TUNNEL" == "nikki-openclash" ] || [ "$TUNNEL" = "all" ]; then bash scripts/clash-core.sh; fi
+          if [[ "$TUNNEL" == *openclash* ]]; then bash scripts/clash-core.sh; fi
           echo "Total custom packages: $(find packages -type f \( -name "*.ipk" -o -name "*.apk" \) | wc -l)"
           ls packages
           echo "status=success" >> $GITHUB_OUTPUT
@@ -271,28 +322,10 @@ jobs:
         run: |
           cd $WORKING_DIR
           mkdir -p compiled_images
-          if [[ "$TUNNEL" == "all" && "$BRANCH" != "21.02.7" ]]; then
-            for t in openclash-passwall nikki-passwall nikki-openclash openclash-passwall-nikki openclash passwall nikki no-tunnel; do
-              echo "Compiling with VPN Client: $t"
-              if [ "$CLEAN" == "true" ]; echo "Start 'make clean' before building images."; then make clean; fi
-              time bash make-build.sh $PROFILE $t
-              rm -rf bin/targets/"$TARGET_SYSTEM"/*.{json,manifest,bin,*-rootfs*,*factory*,sha256sums}
-              for file in bin/targets/"$TARGET_SYSTEM"/*-"$TARGET_NAME"-*.img.gz; do mv "$file" compiled_images/Action_$(basename "$file" .img.gz)$( echo "_$t" )_$DATE$([ "$REVISION_TAG" == "true" ] && echo _rev).img.gz; done
-            done
-          elif [[ "$TUNNEL" == "all" && "$BRANCH" = "21.02.7" ]]; then
-            for t in openclash no-tunnel; do
-              echo "Compiling with VPN Client: $t"
-              if [ "$CLEAN" == "true" ]; echo "Start 'make clean' before building images."; then make clean; fi
-              time bash make-build.sh $PROFILE $t
-              rm -rf bin/targets/"$TARGET_SYSTEM"/*.{json,manifest,bin,*-rootfs*,*factory*,sha256sums}
-              for file in bin/targets/"$TARGET_SYSTEM"/*-"$TARGET_NAME"-*.img.gz; do mv "$file" compiled_images/Action_$(basename "$file" .img.gz)$( echo "_$t" )_$DATE$([ "$REVISION_TAG" == "true" ] && echo _rev).img.gz; done
-            done
-          elif [[ ("$TUNNEL" == "nikki" || "$TUNNEL" == "passwall" || "$TUNNEL" == "openclash-passwall" || "$TUNNEL" == "nikki-passwall" || "$TUNNEL" == "nikki-openclash" || "$TUNNEL" == "openclash-passwall-nikki") && "$BRANCH" != "21.02.7" || "$TUNNEL" == "openclash" || "$TUNNEL" == "no-tunnel" ]]; then
-            echo "Compiling with VPN Client: $TUNNEL"
-            bash make-build.sh $PROFILE $TUNNEL
-            rm -rf bin/targets/"$TARGET_SYSTEM"/*.{json,manifest,bin,*-rootfs*,*factory*,sha256sums}
-            for file in bin/targets/"$TARGET_SYSTEM"/*-"$TARGET_NAME"-*.img.gz; do mv "$file" compiled_images/Action_$(basename "$file" .img.gz)$( echo "_$TUNNEL" )_$DATE$([ "$REVISION_TAG" == "true" ] && echo _rev).img.gz; done
-          fi
+          echo "Compiling with VPN Client: $TUNNEL"
+          bash make-build.sh $PROFILE $TUNNEL
+          rm -rf bin/targets/"$TARGET_SYSTEM"/*.{json,manifest,bin,*-rootfs*,*factory*,sha256sums}
+          for file in bin/targets/"$TARGET_SYSTEM"/*-"$TARGET_NAME"-*.img.gz; do mv "$file" compiled_images/Action_$(basename "$file" .img.gz)$( echo "_$TUNNEL" )_$DATE$([ "$REVISION_TAG" == "true" ] && echo _rev).img.gz; done
           if wget -q https://github.com/cngreenapple/xversal-owrt/releases/download/${{ env.PROFILE }}-${{ env.BASE }}-${{ env.BRANCH }}-${{ env.DATEMONTH }}/sha256sums; then
              sha256sum compiled_images/Action_*.img.gz >> compiled_images/sha256sums
           else

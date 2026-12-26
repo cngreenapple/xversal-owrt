@@ -148,6 +148,199 @@ elif [ "$1" == "openclash-passwall-nikki" ]; then
     dl_passwall
 fi
 
+# --- extra tunnel apps (qtun / fusiontunx / clashoo / passwallssh / neko) ---
+
+# qtun: per-arch assets, name "luci-app-qtun_<ver>_<arch>.<ext>"
+dl_qtun() {
+    echo "Downloading qtun packages"
+    local url
+    url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/de-quenx/luci-app-qtun/releases/latest" \
+        | grep -oE "https://[^\"]*luci-app-qtun[_-][0-9a-zA-Z\._~-]*_${ARCH_3}\.${PKG_EXT}" | sort -V | tail -n 1)
+    if [ -z "$url" ]; then
+        echo "Warning: qtun asset not found for ${ARCH_3} ${PKG_EXT}"
+        return 0
+    fi
+    local name
+    name=$(basename "$url" | sed -E "s/_${ARCH_3}//")
+    if [ "$PKG_EXT" == "apk" ]; then
+        name="${name//_/-}"
+        if [[ "$name" =~ -([0-9]+)\.apk$ ]]; then
+            name="${name/-${BASH_REMATCH[1]}.apk/-r${BASH_REMATCH[1]}.apk}"
+        elif [[ ! "$name" =~ -r[0-9]+\.apk$ ]]; then
+            name="${name/.apk/-r1.apk}"
+        fi
+    else
+        [[ ! "$name" =~ -[0-9]+\.ipk$ ]] && name="${name/.ipk/-1.ipk}"
+    fi
+    echo "Downloading $name"
+    curl -Lo "packages/$name" "$url"
+}
+
+# fusiontunx: luci app + per-arch core
+dl_fusiontunx() {
+    echo "Downloading FusionTunX packages"
+    local api="https://api.github.com/repos/bobbyunknown/FusionTunX/releases"
+    local ft_prefix="fusiontunx_"
+    [ "$PKG_EXT" == "apk" ] && ft_prefix="fusiontunx-"
+    local luci_url core_url
+    luci_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*luci-app-fusiontunx[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+    core_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*${ft_prefix}[^\"]*${ARCH_3}[^\"]*\.${PKG_EXT}" | sort -V | tail -n 1)
+    if [ -z "$luci_url" ] || [ -z "$core_url" ]; then
+        echo "Warning: FusionTunX assets not found for ${ARCH_3} ${PKG_EXT}"
+        return 0
+    fi
+    local luci_name core_name
+    luci_name=$(basename "$luci_url" | sed -E 's/^[0-9\.\+\-_]+luci-app/luci-app/')
+    core_name=$(basename "$core_url")
+    # apk core asset has no version in its name; apk index needs one, so reuse the luci version
+    if [ "$PKG_EXT" == "apk" ]; then
+        core_name="${luci_name/luci-app-/}"
+    fi
+    echo "Downloading $luci_name"
+    curl -Lo "packages/$luci_name" "$luci_url"
+    echo "Downloading $core_name"
+    curl -Lo "packages/$core_name" "$core_url"
+}
+
+# clashoo: luci app + per-arch core
+dl_clashoo() {
+    echo "Downloading Clashoo packages"
+    local api="https://api.github.com/repos/kenzok8/openwrt-clashoo/releases/latest"
+    local co_prefix="clashoo_"
+    [ "$PKG_EXT" == "apk" ] && co_prefix="clashoo-"
+    local luci_url core_url
+    luci_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*luci-app-clashoo[^\"]*(${ARCH_3}|all)\.${PKG_EXT}" | sort -V | tail -n 1)
+    core_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*${co_prefix}[^\"]*${ARCH_3}\.${PKG_EXT}" | grep -vi "luci-app" | sort -V | tail -n 1)
+    if [ -z "$luci_url" ] || [ -z "$core_url" ]; then
+        echo "Warning: Clashoo assets not found for ${ARCH_3} ${PKG_EXT}"
+        return 0
+    fi
+    local luci_name core_name
+    luci_name=$(basename "$luci_url" | sed -E 's/^[0-9\.\+\-_]+luci-app/luci-app/')
+    if [ "$PKG_EXT" == "apk" ]; then
+        luci_name="${luci_name/-${ARCH_3}/}"
+    fi
+    core_name=$(basename "$core_url")
+    if [ "$PKG_EXT" == "apk" ]; then
+        core_name="${core_name/-${ARCH_3}/}"
+    else
+        core_name="${core_name/_${ARCH_3}/}"
+    fi
+    core_name=$(echo "$core_name" | sed -E 's/([0-9]{4}\.[0-9]{2}\.[0-9]{2})\.([a-z0-9]+)/\1~\2/')
+    echo "Downloading $luci_name"
+    curl -Lo "packages/$luci_name" "$luci_url"
+    echo "Downloading $core_name"
+    curl -Lo "packages/$core_name" "$core_url"
+    chmod 755 files/etc/clashoo/Country.mmdb files/etc/clashoo/geoip.dat files/etc/clashoo/geosite.dat 2>/dev/null
+}
+
+# passwallssh: per-OS-major + per-arch assets
+dl_passwallssh() {
+    echo "Downloading Passwall-SSH packages"
+    local ver_major="${CURVER%%.*}"
+    [ "$CURVER" == "23.05" ] && ver_major="24"
+    local api="https://api.github.com/repos/de-quenx/Passwall-SSH/releases/latest"
+    local url
+    url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*passwall-ssh_${ver_major}_[0-9\.]+_${ARCH_3}\.${PKG_EXT}" | sort -V | tail -n 1)
+    if [ -z "$url" ]; then
+        url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+            | grep -oE "https://[^\"]*passwall-ssh_[0-9]+_[0-9\.]+_${ARCH_3}\.${PKG_EXT}" | sort -V | tail -n 1)
+    fi
+    if [ -z "$url" ]; then
+        echo "Warning: Passwall-SSH asset not found for ${ARCH_3} ${PKG_EXT}"
+        return 0
+    fi
+    local raw_name name
+    raw_name=$(basename "$url")
+    if [[ "$raw_name" =~ passwall-ssh_[0-9]+_([0-9\.]+)_${ARCH_3}\.(${PKG_EXT})$ ]]; then
+        local version="${BASH_REMATCH[1]}"
+        if [ "$PKG_EXT" == "apk" ]; then
+            name="passwall-ssh-${version}-r1.apk"
+        else
+            name="passwall-ssh-${version}-1.ipk"
+        fi
+    else
+        name=$(echo "$raw_name" | sed -E "s/_[0-9]+_/-/" | sed -E "s/_${ARCH_3}//")
+        if [ "$PKG_EXT" == "apk" ]; then
+            name="${name//_/-}"
+            [[ ! "$name" =~ -r[0-9]+\.apk$ ]] && name="${name/.apk/-r1.apk}"
+        else
+            [[ ! "$name" =~ -[0-9]+\.ipk$ ]] && name="${name/.ipk/-1.ipk}"
+        fi
+    fi
+    echo "Downloading $name"
+    curl -Lo "packages/$name" "$url"
+}
+
+# neko: ipk only (no apk source) — skipped on 25.12
+dl_neko() {
+    if [ "$PKG_EXT" == "apk" ]; then
+        echo "Warning: neko has no apk source; skipping on $BRANCH"
+        return 0
+    fi
+    echo "Downloading neko packages"
+    local api="https://api.github.com/repos/nosignals/openwrt-neko/releases"
+    local luci_url core_url
+    luci_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*luci-app-neko[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+    core_url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+        | grep -oE "https://[^\"]*(mihomo|sing-box)[_-][0-9a-zA-Z\._~-]*_${ARCH_3}\.ipk" | sort -V | tail -n 1)
+    if [ -z "$luci_url" ]; then
+        echo "Warning: neko asset not found"
+        return 0
+    fi
+    echo "Downloading $(basename "$luci_url")"
+    curl -Lo "packages/$(basename "$luci_url")" "$luci_url"
+    if [ -n "$core_url" ]; then
+        echo "Downloading $(basename "$core_url")"
+        curl -Lo "packages/$(basename "$core_url")" "$core_url"
+    fi
+}
+
+case "$1" in
+    qtun) dl_qtun ;;
+    fusiontunx) dl_fusiontunx ;;
+    clashoo) dl_clashoo ;;
+    passwallssh) dl_passwallssh ;;
+    neko) dl_neko ;;
+    openclash-qtun) wget "${openclash_file_down}" -nv -P packages; dl_qtun ;;
+    nikki-qtun) dl_nikki; dl_qtun ;;
+    openclash-fusiontunx) wget "${openclash_file_down}" -nv -P packages; dl_fusiontunx ;;
+    nikki-fusiontunx) dl_nikki; dl_fusiontunx ;;
+    clashoo-passwall) dl_clashoo; dl_passwall ;;
+    openclash-clashoo) wget "${openclash_file_down}" -nv -P packages; dl_clashoo ;;
+    openclash-passwallssh) wget "${openclash_file_down}" -nv -P packages; dl_passwallssh ;;
+    nikki-passwallssh) dl_nikki; dl_passwallssh ;;
+esac
+
+# Verify the tunnel's packages actually landed in packages/
+verify_tunnel_pkg() {
+    local name="$1"
+    if ! ls packages/${name}[_-]*.${PKG_EXT} >/dev/null 2>&1 && ! ls packages/${name}[_-]*.ipk >/dev/null 2>&1; then
+        echo "WARN: Missing tunnel package: $name"
+        return 1
+    fi
+    return 0
+}
+tunnel_missing=0
+[[ "$1" == *openclash* ]] && { verify_tunnel_pkg luci-app-openclash || tunnel_missing=1; }
+[[ "$1" == *nikki* ]] && { verify_tunnel_pkg luci-app-nikki || tunnel_missing=1; }
+[[ "$1" == *passwallssh* ]] && { verify_tunnel_pkg passwall-ssh || tunnel_missing=1; }
+[[ "$1" == *passwall* && "$1" != *passwallssh* ]] && { verify_tunnel_pkg luci-app-passwall || tunnel_missing=1; }
+[[ "$1" == *qtun* ]] && { verify_tunnel_pkg luci-app-qtun || tunnel_missing=1; }
+[[ "$1" == *fusiontunx* ]] && { verify_tunnel_pkg luci-app-fusiontunx || tunnel_missing=1; }
+[[ "$1" == *clashoo* ]] && { verify_tunnel_pkg luci-app-clashoo || tunnel_missing=1; }
+[[ "$1" == "neko" && "$PKG_EXT" == "ipk" ]] && { verify_tunnel_pkg luci-app-neko || tunnel_missing=1; }
+if [ "$tunnel_missing" -ne 0 ]; then
+    echo "ERROR: tunnel [$1] package verification failed"
+    exit 1
+fi
+
 if [ "$?" -ne 0 ]; then
     echo "Error: Download or extraction failed."
     exit 1
