@@ -147,6 +147,9 @@ for entry in "${files2[@]}"; do
         case "$filename2" in
             ookla-speedtest)
                 pattern="${filename2}[_-][0-9a-zA-Z\._~-]*_${ARCH_3}\.${PKG_EXT}" ;;
+            luci-app-5gmodem)
+                # exclude the "-lite" variant (sorts after the full one)
+                pattern="${filename2}[_-][0-9][0-9a-zA-Z\._~-]*\.${PKG_EXT}" ;;
             luci-theme-luxe)
                 if [ "$PKG_EXT" == "apk" ]; then
                     pattern="${filename2}-[0-9a-zA-Z\._~-]*\.apk"
@@ -206,8 +209,10 @@ fi
 # ATC (AT command protocol) packages from de-quenx/openwrt contents API
 atc_fetch() {
     local dir="$1" name="$2"
+    local api="https://api.github.com/repos/de-quenx/openwrt/contents/atc"
+    [ -n "$dir" ] && api="$api/$dir"
     local url
-    url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/de-quenx/openwrt/contents/atc/$dir" \
+    url=$(curl -s ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE '"download_url": *"[^"]*"' | sed 's/.*"\(https[^"]*\)"/\1/' \
         | grep -E "\.${PKG_EXT}$" | head -n 1)
     if [ -n "$url" ]; then
