@@ -67,7 +67,7 @@ for entry in "${files1[@]}"; do
     if [ -n "$file_url" ]; then
         echo "Downloading $file_url"
         echo "from $base_url/$file_url"
-        curl -Lo --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "packages/$file_url" "$base_url/$file_url"
+        curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$file_url" "$base_url/$file_url"
         echo "Packages [$filename1] downloaded successfully!."
         echo "#"
     else
@@ -174,7 +174,7 @@ for entry in "${files2[@]}"; do
     if [ -n "$file_url" ]; then
         echo "Downloading $(basename "$file_url")"
         echo "from $file_url"
-        curl -Lo --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "packages/$(basename "$file_url")" "$file_url"
+        curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$(basename "$file_url")" "$file_url"
         echo "Packages [$filename2] downloaded successfully!."
         echo "#"
     else
@@ -215,7 +215,7 @@ atc_fetch() {
         | grep -E "\.${PKG_EXT}$" | head -n 1)
     if [ -n "$url" ]; then
         echo "Downloading $(basename "$url")"
-        curl -Lo --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "packages/$(basename "$url")" "$url"
+        curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$(basename "$url")" "$url"
     else
         echo "Warning: ATC package [$name] not found for ${PKG_EXT}"
     fi

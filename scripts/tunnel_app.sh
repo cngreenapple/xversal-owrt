@@ -173,7 +173,7 @@ dl_qtun() {
         [[ ! "$name" =~ -[0-9]+\.ipk$ ]] && name="${name/.ipk/-1.ipk}"
     fi
     echo "Downloading $name"
-    curl -Lo "packages/$name" "$url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$name" "$url"
 }
 
 # fusiontunx: luci app + per-arch core
@@ -199,9 +199,9 @@ dl_fusiontunx() {
         core_name="${luci_name/luci-app-/}"
     fi
     echo "Downloading $luci_name"
-    curl -Lo "packages/$luci_name" "$luci_url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$luci_name" "$luci_url"
     echo "Downloading $core_name"
-    curl -Lo "packages/$core_name" "$core_url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$core_name" "$core_url"
 }
 
 # clashoo: luci app + per-arch core
@@ -232,9 +232,9 @@ dl_clashoo() {
     fi
     core_name=$(echo "$core_name" | sed -E 's/([0-9]{4}\.[0-9]{2}\.[0-9]{2})\.([a-z0-9]+)/\1~\2/')
     echo "Downloading $luci_name"
-    curl -Lo "packages/$luci_name" "$luci_url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$luci_name" "$luci_url"
     echo "Downloading $core_name"
-    curl -Lo "packages/$core_name" "$core_url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$core_name" "$core_url"
     chmod 755 files/etc/clashoo/Country.mmdb files/etc/clashoo/geoip.dat files/etc/clashoo/geosite.dat 2>/dev/null
 }
 
@@ -274,7 +274,7 @@ dl_passwallssh() {
         fi
     fi
     echo "Downloading $name"
-    curl -Lo "packages/$name" "$url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$name" "$url"
 }
 
 # neko: ipk only (no apk source) — skipped on 25.12
@@ -295,10 +295,10 @@ dl_neko() {
         return 0
     fi
     echo "Downloading $(basename "$luci_url")"
-    curl -Lo "packages/$(basename "$luci_url")" "$luci_url"
+    curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$(basename "$luci_url")" "$luci_url"
     if [ -n "$core_url" ]; then
         echo "Downloading $(basename "$core_url")"
-        curl -Lo "packages/$(basename "$core_url")" "$core_url"
+        curl -L --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors -o "packages/$(basename "$core_url")" "$core_url"
     fi
 }
 
