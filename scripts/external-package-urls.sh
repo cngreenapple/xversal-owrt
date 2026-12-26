@@ -63,11 +63,11 @@ echo "#"
 for entry in "${files1[@]}"; do
     IFS="|" read -r filename1 base_url <<< "$entry"
     echo "Processing file: $filename1"
-    file_url=$(curl -sL --retry 3 --retry-delay 2 --retry-all-errors "$base_url" | grep -oE "${filename1}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+    file_url=$(curl -sL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "$base_url" | grep -oE "${filename1}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
     if [ -n "$file_url" ]; then
         echo "Downloading $file_url"
         echo "from $base_url/$file_url"
-        curl -Lo --retry 3 --retry-delay 2 --retry-all-errors "packages/$file_url" "$base_url/$file_url"
+        curl -Lo --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "packages/$file_url" "$base_url/$file_url"
         echo "Packages [$filename1] downloaded successfully!."
         echo "#"
     else
@@ -157,13 +157,13 @@ for entry in "${files2[@]}"; do
             *)
                 pattern="${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" ;;
         esac
-        file_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${pattern}" | sort -V | tail -n 1)
+        file_url=$(curl -s --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${pattern}" | sort -V | tail -n 1)
         if [ -z "$file_url" ] && [ "$PKG_EXT" == "apk" ]; then
-            file_url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+            file_url=$(curl -s --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$base_url" | grep "browser_download_url" | grep -oE "https.*/${filename2}[_-][0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
         fi
     else
         # Source: Official/custom repo
-        latest_file=$(curl -sL --retry 3 --retry-delay 2 --retry-all-errors "$base_url" | grep -oE "${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
+        latest_file=$(curl -sL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "$base_url" | grep -oE "${filename2}[_-][0-9a-zA-Z\._~-]*\.${PKG_EXT}" | sort -V | tail -n 1)
         if [ -n "$latest_file" ]; then
             file_url="${base_url%/}/$latest_file"
         else
@@ -174,7 +174,7 @@ for entry in "${files2[@]}"; do
     if [ -n "$file_url" ]; then
         echo "Downloading $(basename "$file_url")"
         echo "from $file_url"
-        curl -Lo --retry 3 --retry-delay 2 --retry-all-errors "packages/$(basename "$file_url")" "$file_url"
+        curl -Lo --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "packages/$(basename "$file_url")" "$file_url"
         echo "Packages [$filename2] downloaded successfully!."
         echo "#"
     else
@@ -210,12 +210,12 @@ atc_fetch() {
     local api="https://api.github.com/repos/de-quenx/openwrt/contents/atc"
     [ -n "$dir" ] && api="$api/$dir"
     local url
-    url=$(curl -s --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
+    url=$(curl -s --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$api" \
         | grep -oE '"download_url": *"[^"]*"' | sed 's/.*"\(https[^"]*\)"/\1/' \
         | grep -E "\.${PKG_EXT}$" | head -n 1)
     if [ -n "$url" ]; then
         echo "Downloading $(basename "$url")"
-        curl -Lo --retry 3 --retry-delay 2 --retry-all-errors "packages/$(basename "$url")" "$url"
+        curl -Lo --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "packages/$(basename "$url")" "$url"
     else
         echo "Warning: ATC package [$name] not found for ${PKG_EXT}"
     fi
@@ -275,7 +275,7 @@ echo "All packages verified."
 #)
 #for entry in "${files2[@]}"; do
 #   IFS="|" read -r filename1 base_url <<< "$entry"
-#   file_urls=$(curl -sL --retry 3 --retry-delay 2 --retry-all-errors "$base_url" | grep -oE "${filename1}_[0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
+#   file_urls=$(curl -sL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 --retry-all-errors "$base_url" | grep -oE "${filename1}_[0-9a-zA-Z\._~-]*\.ipk" | sort -V | tail -n 1)
 #   echo "file name: $filename1"
 #   echo "remote file name: $file_urls"
 #   echo "download url: $base_url/$file_urls"
