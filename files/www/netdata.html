@@ -1,399 +1,579 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <title>Network Monitor</title>
-  <meta charset="utf-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Network Monitor</title>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-  <!-- Dashboard.js -->
-  <script type="text/javascript">
-    var dashboard = `<script type="text/javascript" src="${window.location.protocol}//${window.location.host}:19999/dashboard.js"><\/script>`;
-    document.write(dashboard);
-  </script>
-  <script>
-    var netdataTheme = 'white'; // 'slate' for dark theme
-    var netdataPrepCallback = function () {
-      NETDATA.requiredCSS = []; // Disable loading external CSS
-    };
-  </script>
+    <!-- Dashboard.js -->
+    <script type="text/javascript">
+        var dashboard = `<script type="text/javascript" src="${window.location.protocol}//${window.location.host}:19999/dashboard.js"><\/script>`;
+        document.write(dashboard);
+    </script>
 
-  <style>
-    :root {
-      --primary: #5e72e4;
-      --bg: #f4f5f7;
-      --card: #fff;
-      --text: #172b4d;
-      --muted: #8898aa;
-      --border: #e9ecef;
-      --radius: 8px;
-    }
+    <script>
+        var netdataTheme = 'white';
+        var netdataPrepCallback = function () {
+            NETDATA.requiredCSS = [];
+        };
+    </script>
 
-    * { box-sizing: border-box; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      margin: 0;
-      padding: 12px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13px;
-    }
-
-    a { text-decoration: none; color: inherit; }
-
-    .wrap { max-width: 1200px; margin: 0 auto; }
-
-    .card {
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: 0 1px 3px rgba(50, 50, 93, .08), 0 1px 2px rgba(0, 0, 0, .04);
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    .head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .head h1 {
-      font-size: 16px;
-      font-weight: 600;
-      margin: 0;
-    }
-
-    .btn {
-      display: inline-block;
-      background: var(--primary);
-      color: #fff;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 500;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background .2s ease, transform .2s ease;
-      white-space: nowrap;
-    }
-
-    .btn:hover { background: #4c5fd7; transform: translateY(-1px); }
-    .btn.ghost { background: #fff; color: var(--primary); border: 1px solid var(--border); }
-    .btn.ghost:hover { background: #f7f8fc; }
-
-    .grid { display: grid; gap: 10px; }
-    .grid-3 { grid-template-columns: repeat(3, 1fr); }
-    .grid-4 { grid-template-columns: repeat(4, 1fr); }
-
-    .tile {
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: 0 1px 3px rgba(50, 50, 93, .08), 0 1px 2px rgba(0, 0, 0, .04);
-      padding: 8px;
-      text-align: center;
-      min-height: 130px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .tile .label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .4px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-    }
-
-    /* vnstati slider */
-    .slides { display: none; }
-    .slides.active-slide { display: block; }
-    .slides img { width: 100%; border-radius: 6px; display: block; }
-
-    .nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .nav button {
-      background: var(--primary);
-      border: none;
-      padding: 6px 14px;
-      color: #fff;
-      font-size: 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background .2s ease;
-    }
-
-    .nav button:hover { background: #4c5fd7; }
-
-    .caption {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      text-align: center;
-      flex: 1;
-    }
-
-    .thumbs {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .thumb {
-      cursor: pointer;
-      border-radius: 6px;
-      overflow: hidden;
-      border: 2px solid transparent;
-      transition: border-color .2s ease, transform .2s ease;
-    }
-
-    .thumb img { width: 100%; display: block; border-radius: 4px; }
-    .thumb:hover { transform: translateY(-2px); }
-    .thumb.active-thumbnail { border-color: var(--primary); }
-
-    @media (max-width: 768px) {
-      .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .thumbs { grid-template-columns: repeat(4, 1fr); }
-    }
-
-    @media (max-width: 480px) {
-      .grid-3, .grid-4 { grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
-<body>
-  <main class="wrap">
-
-    <div class="head">
-      <h1>Network Monitor</h1>
-      <a id="netdata-link" class="btn" target="_blank" rel="noopener">NetData Dashboard</a>
-    </div>
-
-    <!-- Interface gauges (filled dynamically: real net.* charts from netdata API) -->
-    <div class="grid grid-3" id="iface-grid" style="margin-bottom:12px;">
-      <div class="tile" id="iface-0">
-        <div class="label">Interface</div>
-        <div class="chart"></div>
-      </div>
-      <div class="tile" id="iface-1">
-        <div class="label">Interface</div>
-        <div class="chart"></div>
-      </div>
-      <div class="tile" id="iface-2">
-        <div class="label">Interface</div>
-        <div class="chart"></div>
-      </div>
-    </div>
-
-    <!-- System pies -->
-    <div class="grid grid-4" style="margin-bottom:12px;">
-      <div class="tile">
-        <div class="label">Net Inbound</div>
-        <div data-netdata="system.net"
-             data-dimensions="received"
-             data-chart-library="easypiechart"
-             data-width="92px"
-             data-height="92px"
-             data-points="720"
-             data-common-units="system.net.mainhead"
-             data-colors="#5e72e4"></div>
-      </div>
-      <div class="tile">
-        <div class="label">CPU</div>
-        <div data-netdata="system.cpu"
-             data-chart-library="easypiechart"
-             data-units="%"
-             data-easypiechart-max-value="100"
-             data-width="92px"
-             data-height="92px"
-             data-points="720"
-             data-colors="#5e72e4"></div>
-      </div>
-      <div class="tile">
-        <div class="label">Used RAM</div>
-        <div data-netdata="system.ram"
-             data-dimensions="used|buffers|active|wired"
-             data-append-options="percentage"
-             data-chart-library="easypiechart"
-             data-units="%"
-             data-easypiechart-max-value="100"
-             data-width="92px"
-             data-height="92px"
-             data-points="720"
-             data-colors="#5e72e4"></div>
-      </div>
-      <div class="tile">
-        <div class="label">Net Outbound</div>
-        <div data-netdata="system.net"
-             data-dimensions="sent"
-             data-chart-library="easypiechart"
-             data-width="92px"
-             data-height="92px"
-             data-points="720"
-             data-common-units="system.net.mainhead"
-             data-colors="#5e72e4"></div>
-      </div>
-    </div>
-
-    <!-- External links -->
-    <div class="card">
-      <div class="links">
-        <a href="https://ipinfo.io/" class="btn ghost" target="_blank" rel="noopener">Check Your IP</a>
-        <a href="https://check-host.net/" class="btn ghost" target="_blank" rel="noopener">Check Host Net</a>
-        <a href="https://speed.cloudflare.com/" class="btn ghost" target="_blank" rel="noopener">Cloudflare Speedtest</a>
-      </div>
-    </div>
-
-    <!-- vnstati slider -->
-    <div class="card">
-      <div class="slides active-slide"><img src="/vnstati/br-lan_vnstat_s.png" alt="Summary"></div>
-      <div class="slides"><img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute"></div>
-      <div class="slides"><img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly"></div>
-      <div class="slides"><img src="/vnstati/br-lan_vnstat_d.png" alt="Daily"></div>
-      <div class="slides"><img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly"></div>
-      <div class="slides"><img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly"></div>
-      <div class="slides"><img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10"></div>
-
-      <div class="nav">
-        <button onclick="changeSlide(-1)">&#10094; Prev</button>
-        <div class="caption" id="caption">Summary</div>
-        <button onclick="changeSlide(1)">Next &#10095;</button>
-      </div>
-
-      <div class="thumbs">
-        <div class="thumb active-thumbnail" onclick="setSlide(0)"><img src="/vnstati/br-lan_vnstat_s.png" alt="Summary"></div>
-        <div class="thumb" onclick="setSlide(1)"><img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute"></div>
-        <div class="thumb" onclick="setSlide(2)"><img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly"></div>
-        <div class="thumb" onclick="setSlide(3)"><img src="/vnstati/br-lan_vnstat_d.png" alt="Daily"></div>
-        <div class="thumb" onclick="setSlide(4)"><img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly"></div>
-        <div class="thumb" onclick="setSlide(5)"><img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly"></div>
-        <div class="thumb" onclick="setSlide(6)"><img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10"></div>
-      </div>
-    </div>
-
-  </main>
-
-  <script>
-    document.getElementById('netdata-link').href =
-      window.location.protocol + '//' + window.location.host + ':19999';
-
-    /* ---- interface gauges: pick real net.* charts from netdata ---- */
-    (function () {
-      var base = window.location.protocol + '//' + window.location.host + ':19999';
-      // preferred order: physical uplink, LAN bridge, then anything else
-      var preferred = ['net.eth0', 'net.br-lan', 'net.eth1', 'net.end0', 'net.utun', 'net.tailscale0'];
-
-      function label(id) {
-        return id.replace(/^net\./, '').replace(/_/g, '-');
-      }
-
-      function render(ids) {
-        for (var i = 0; i < 3; i++) {
-          var tile = document.getElementById('iface-' + i);
-          var chart = tile.querySelector('.chart');
-          var lbl = tile.querySelector('.label');
-          if (!ids[i]) {
-            tile.style.display = 'none';
-            continue;
-          }
-          lbl.textContent = label(ids[i]);
-          chart.setAttribute('data-netdata', ids[i]);
-          chart.setAttribute('data-chart-library', 'gauge');
-          chart.setAttribute('data-after', '-150');
-          chart.setAttribute('data-width', '92px');
-          chart.setAttribute('data-height', '92px');
-          chart.setAttribute('data-points', '720');
-          chart.setAttribute('data-gauge-generate-gradient', '[0,5,10,60,100]');
-          chart.setAttribute('data-gauge-gradient-percent-color-0', '#f5365c');
-          chart.setAttribute('data-gauge-gradient-percent-color-5', '#f5365c');
-          chart.setAttribute('data-gauge-gradient-percent-color-10', '#fb6340');
-          chart.setAttribute('data-gauge-gradient-percent-color-60', '#ffd600');
-          chart.setAttribute('data-gauge-gradient-percent-color-100', '#2dce89');
-          chart.setAttribute('data-colors', '#5e72e4');
+    <style>
+        :root {
+            --primary: #5e72e4;
+            --bg: #f4f5f7;
+            --card: #fff;
+            --text: #172b4d;
+            --muted: #8898aa;
+            --border: #e9ecef;
+            --radius: 8px;
         }
-        // dashboard.js may still be loading; retry until NETDATA is ready
-        var tries = 0;
-        (function kick() {
-          if (window.NETDATA && typeof NETDATA.parseDom === 'function') {
-            try { NETDATA.parseDom(); } catch (e) { /* ignore, retry */ }
-            return;
-          }
-          if (++tries < 40) setTimeout(kick, 250);
-        })();
-      }
 
-      fetch(base + '/api/v1/charts')
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          var have = Object.keys(j.charts || {}).filter(function (k) {
-            return k.indexOf('net.') === 0;
-          });
-          var picked = [];
-          preferred.forEach(function (p) {
-            if (have.indexOf(p) !== -1 && picked.indexOf(p) === -1) picked.push(p);
-          });
-          have.forEach(function (k) {
-            if (picked.length < 3 && picked.indexOf(k) === -1) picked.push(k);
-          });
-          render(picked.slice(0, 3));
-        })
-        .catch(function () {
-          // netdata unreachable: hide the gauge row
-          for (var i = 0; i < 3; i++) {
-            document.getElementById('iface-' + i).style.display = 'none';
-          }
-        });
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px rgba(50, 50, 93, .08),
+                        0 1px 2px rgba(0, 0, 0, .04);
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        /* Header */
+        .head {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .head h1 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background .2s ease, transform .2s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: #4c5fd7;
+            transform: translateY(-1px);
+        }
+
+        .btn.ghost {
+            background: #fff;
+            color: var(--primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn.ghost:hover {
+            background: #f7f8fc;
+        }
+
+        /* CENTER GRID */
+        .grid {
+            display: grid;
+            justify-content: center;
+            justify-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(3, minmax(150px, 180px));
+        }
+
+        .grid-4 {
+            grid-template-columns: repeat(4, minmax(130px, 160px));
+        }
+
+        /* Tiles */
+        .tile {
+            width: 100%;
+            min-height: 130px;
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 1px 3px rgba(50, 50, 93, .08),
+                        0 1px 2px rgba(0, 0, 0, .04);
+            padding: 8px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tile .label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .chart {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* External links */
+        .links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        /* VNSTAT SLIDER */
+        .slides {
+            display: none;
+        }
+
+        .slides.active-slide {
+            display: block;
+        }
+
+        .slides img {
+            width: 100%;
+            border-radius: 6px;
+            display: block;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .nav button {
+            background: var(--primary);
+            border: none;
+            padding: 6px 14px;
+            color: #fff;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background .2s ease;
+        }
+
+        .nav button:hover {
+            background: #4c5fd7;
+        }
+
+        .caption {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            text-align: center;
+            flex: 1;
+        }
+
+        .thumbs {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .thumb {
+            cursor: pointer;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: border-color .2s ease, transform .2s ease;
+        }
+
+        .thumb img {
+            width: 100%;
+            display: block;
+            border-radius: 4px;
+        }
+
+        .thumb:hover {
+            transform: translateY(-2px);
+        }
+
+        .thumb.active-thumbnail {
+            border-color: var(--primary);
+        }
+
+        /* TABLET */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+
+            .grid-3 {
+                grid-template-columns: repeat(2, minmax(130px, 180px));
+            }
+
+            .grid-4 {
+                grid-template-columns: repeat(2, minmax(130px, 160px));
+            }
+
+            .thumbs {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* MOBILE */
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .grid-3,
+            .grid-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .tile {
+                min-height: 125px;
+            }
+
+            .thumbs {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+<main class="wrap">
+
+    <!-- HEADER -->
+    <div class="head">
+        <h1>Network Monitor</h1>
+        <a id="netdata-link" class="btn" target="_blank" rel="noopener">
+            NetData Dashboard
+        </a>
+    </div>
+
+    <!-- INTERFACE GAUGES -->
+    <div class="grid grid-3" id="iface-grid" style="margin-bottom:12px;">
+
+        <div class="tile" id="iface-0">
+            <div class="label">Interface</div>
+            <div class="chart"></div>
+        </div>
+
+        <div class="tile" id="iface-1">
+            <div class="label">Interface</div>
+            <div class="chart"></div>
+        </div>
+
+        <div class="tile" id="iface-2">
+            <div class="label">Interface</div>
+            <div class="chart"></div>
+        </div>
+
+    </div>
+
+    <!-- SYSTEM PIES -->
+    <div class="grid grid-4" style="margin-bottom:12px;">
+
+        <div class="tile">
+            <div class="label">Net Inbound</div>
+            <div data-netdata="system.net"
+                 data-dimensions="received"
+                 data-chart-library="easypiechart"
+                 data-width="92px"
+                 data-height="92px"
+                 data-points="720"
+                 data-common-units="system.net.mainhead"
+                 data-colors="#5e72e4"></div>
+        </div>
+
+        <div class="tile">
+            <div class="label">CPU</div>
+            <div data-netdata="system.cpu"
+                 data-chart-library="easypiechart"
+                 data-units="%"
+                 data-easypiechart-max-value="100"
+                 data-width="92px"
+                 data-height="92px"
+                 data-points="720"
+                 data-colors="#5e72e4"></div>
+        </div>
+
+        <div class="tile">
+            <div class="label">Used RAM</div>
+            <div data-netdata="system.ram"
+                 data-dimensions="used|buffers|active|wired"
+                 data-append-options="percentage"
+                 data-chart-library="easypiechart"
+                 data-units="%"
+                 data-easypiechart-max-value="100"
+                 data-width="92px"
+                 data-height="92px"
+                 data-points="720"
+                 data-colors="#5e72e4"></div>
+        </div>
+
+        <div class="tile">
+            <div class="label">Net Outbound</div>
+            <div data-netdata="system.net"
+                 data-dimensions="sent"
+                 data-chart-library="easypiechart"
+                 data-width="92px"
+                 data-height="92px"
+                 data-points="720"
+                 data-common-units="system.net.mainhead"
+                 data-colors="#5e72e4"></div>
+        </div>
+
+    </div>
+
+    <!-- EXTERNAL LINKS -->
+    <div class="card">
+        <div class="links">
+            <a href="https://ipinfo.io/" class="btn ghost" target="_blank" rel="noopener">Check Your IP</a>
+            <a href="https://check-host.net/" class="btn ghost" target="_blank" rel="noopener">Check Host Net</a>
+            <a href="https://speed.cloudflare.com/" class="btn ghost" target="_blank" rel="noopener">Cloudflare Speedtest</a>
+        </div>
+    </div>
+
+    <!-- VNSTAT SLIDER -->
+    <div class="card">
+
+        <div class="slides active-slide">
+            <img src="/vnstati/br-lan_vnstat_s.png" alt="Summary">
+        </div>
+
+        <div class="slides">
+            <img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute">
+        </div>
+
+        <div class="slides">
+            <img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly">
+        </div>
+
+        <div class="slides">
+            <img src="/vnstati/br-lan_vnstat_d.png" alt="Daily">
+        </div>
+
+        <div class="slides">
+            <img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly">
+        </div>
+
+        <div class="slides">
+            <img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly">
+        </div>
+
+        <div class="slides">
+            <img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10">
+        </div>
+
+        <div class="nav">
+            <button onclick="changeSlide(-1)">&#10094; Prev</button>
+            <div class="caption" id="caption">Summary</div>
+            <button onclick="changeSlide(1)">Next &#10095;</button>
+        </div>
+
+        <div class="thumbs">
+            <div class="thumb active-thumbnail" onclick="setSlide(0)">
+                <img src="/vnstati/br-lan_vnstat_s.png" alt="Summary">
+            </div>
+            <div class="thumb" onclick="setSlide(1)">
+                <img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute">
+            </div>
+            <div class="thumb" onclick="setSlide(2)">
+                <img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly">
+            </div>
+            <div class="thumb" onclick="setSlide(3)">
+                <img src="/vnstati/br-lan_vnstat_d.png" alt="Daily">
+            </div>
+            <div class="thumb" onclick="setSlide(4)">
+                <img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly">
+            </div>
+            <div class="thumb" onclick="setSlide(5)">
+                <img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly">
+            </div>
+            <div class="thumb" onclick="setSlide(6)">
+                <img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10">
+            </div>
+        </div>
+
+    </div>
+
+</main>
+
+<script>
+    document.getElementById('netdata-link').href =
+        window.location.protocol + '//' + window.location.host + ':19999';
+
+    /* INTERFACE GAUGES */
+    (function () {
+        var base = window.location.protocol + '//' + window.location.host + ':19999';
+
+        var preferred = [
+            'net.eth0',
+            'net.br-lan',
+            'net.eth1',
+            'net.end0',
+            'net.utun',
+            'net.tailscale0'
+        ];
+
+        function label(id) {
+            return id.replace(/^net\./, '').replace(/_/g, '-');
+        }
+
+        function render(ids) {
+            for (var i = 0; i < 3; i++) {
+                var tile = document.getElementById('iface-' + i);
+                var chart = tile.querySelector('.chart');
+                var lbl = tile.querySelector('.label');
+
+                if (!ids[i]) {
+                    tile.style.display = 'none';
+                    continue;
+                }
+
+                lbl.textContent = label(ids[i]);
+
+                chart.setAttribute('data-netdata', ids[i]);
+                chart.setAttribute('data-chart-library', 'gauge');
+                chart.setAttribute('data-after', '-150');
+                chart.setAttribute('data-width', '92px');
+                chart.setAttribute('data-height', '92px');
+                chart.setAttribute('data-points', '720');
+                chart.setAttribute('data-gauge-generate-gradient', '[0,5,10,60,100]');
+                chart.setAttribute('data-gauge-gradient-percent-color-0', '#f5365c');
+                chart.setAttribute('data-gauge-gradient-percent-color-5', '#f5365c');
+                chart.setAttribute('data-gauge-gradient-percent-color-10', '#fb6340');
+                chart.setAttribute('data-gauge-gradient-percent-color-60', '#ffd600');
+                chart.setAttribute('data-gauge-gradient-percent-color-100', '#2dce89');
+                chart.setAttribute('data-colors', '#5e72e4');
+            }
+
+            var tries = 0;
+
+            (function kick() {
+                if (window.NETDATA && typeof NETDATA.parseDom === 'function') {
+                    try {
+                        NETDATA.parseDom();
+                    } catch (e) {
+                        /* Ignore */
+                    }
+                    return;
+                }
+
+                if (++tries < 40) {
+                    setTimeout(kick, 250);
+                }
+            })();
+        }
+
+        fetch(base + '/api/v1/charts')
+            .then(function (r) {
+                return r.json();
+            })
+            .then(function (j) {
+                var have = Object.keys(j.charts || {}).filter(function (k) {
+                    return k.indexOf('net.') === 0;
+                });
+
+                var picked = [];
+
+                preferred.forEach(function (p) {
+                    if (have.indexOf(p) !== -1 && picked.indexOf(p) === -1) {
+                        picked.push(p);
+                    }
+                });
+
+                have.forEach(function (k) {
+                    if (picked.length < 3 && picked.indexOf(k) === -1) {
+                        picked.push(k);
+                    }
+                });
+
+                render(picked.slice(0, 3));
+            })
+            .catch(function () {
+                for (var i = 0; i < 3; i++) {
+                    document.getElementById('iface-' + i).style.display = 'none';
+                }
+            });
     })();
 
-    /* ---- vnstati slider ---- */
+    /* VNSTAT SLIDER */
     let currentIndex = 0;
 
     function changeSlide(n) {
-      currentIndex = (currentIndex + n + 7) % 7;
-      updateSlides();
+        currentIndex = (currentIndex + n + 7) % 7;
+        updateSlides();
     }
 
     function setSlide(index) {
-      currentIndex = index;
-      updateSlides();
+        currentIndex = index;
+        updateSlides();
     }
 
     function updateSlides() {
-      const slides = document.querySelectorAll('.slides');
-      const thumbs = document.querySelectorAll('.thumb');
-      const caption = document.getElementById('caption');
+        const slides = document.querySelectorAll('.slides');
+        const thumbs = document.querySelectorAll('.thumb');
+        const caption = document.getElementById('caption');
 
-      slides.forEach((slide, index) => {
-        slide.classList.toggle('active-slide', index === currentIndex);
-      });
+        slides.forEach((slide, index) => {
+            slide.classList.toggle('active-slide', index === currentIndex);
+        });
 
-      thumbs.forEach((thumb, index) => {
-        thumb.classList.toggle('active-thumbnail', index === currentIndex);
-      });
+        thumbs.forEach((thumb, index) => {
+            thumb.classList.toggle('active-thumbnail', index === currentIndex);
+        });
 
-      caption.textContent = thumbs[currentIndex].querySelector('img').alt;
+        caption.textContent =
+            thumbs[currentIndex].querySelector('img').alt;
     }
-  </script>
+</script>
+
 </body>
 </html>
