@@ -165,6 +165,7 @@ jobs:
           for t in "${TUNNELS[@]}"; do
             echo "Dispatching tunnel: $t"
             gh workflow run build.yml \
+              -R "${{ github.repository }}" \
               -f target="${{ inputs.target }}" \
               -f release_branch="${{ inputs.release_branch }}" \
               -f tunnel="$t" \
