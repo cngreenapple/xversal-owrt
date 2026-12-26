@@ -36,8 +36,8 @@
       color: #fff;
       display: flex;
       flex-direction: column;
-      padding: 8px 10px;
-      gap: 8px;
+      padding: 6px 8px;
+      gap: 6px;
     }
 
     a { text-decoration: none; color: inherit; }
@@ -85,16 +85,19 @@
       flex: 0 0 auto;
       display: grid;
       grid-template-columns: repeat(12, 1fr);
-      gap: 8px;
+      grid-auto-rows: 96px;
+      gap: 6px;
       align-items: stretch;
     }
 
     .chart {
       background: #2c3e50;
       border-radius: 10px;
-      padding: 6px 4px 2px;
+      padding: 4px 4px 0;
       text-align: center;
       min-width: 0;
+      min-height: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -105,9 +108,10 @@
     .chart.narrow { grid-column: span 3; }
 
     .chart .label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: bold;
-      margin-bottom: 2px;
+      margin-bottom: 0;
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -116,6 +120,7 @@
     .chart .body {
       flex: 1 1 auto;
       min-height: 0;
+      overflow: hidden;
     }
 
     /* ---- slider ---- */
@@ -124,7 +129,7 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .slider {
@@ -179,11 +184,11 @@
       flex: 0 0 auto;
       display: flex;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .thumbnail {
-      flex: 0 1 90px;
+      flex: 0 1 68px;
       cursor: pointer;
       transition: transform 0.3s ease;
     }
@@ -203,12 +208,14 @@
 
     /* ---- responsive ---- */
     @media (max-width: 900px) {
+      .charts { grid-auto-rows: 84px; }
       .chart.wide { grid-column: span 4; }
       .chart.narrow { grid-column: span 6; }
-      .chart .label { font-size: 10px; }
+      .chart .label { font-size: 9px; }
     }
 
     @media (max-width: 600px) {
+      .charts { grid-auto-rows: 76px; }
       .chart.wide { grid-column: span 6; }
       .chart.narrow { grid-column: span 6; }
       .thumbnail { flex: 0 1 60px; }
@@ -234,7 +241,7 @@
            data-chart-library="gauge"
            data-after="-150"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-gauge-generate-gradient="[0,5,10,60,100]"
            data-gauge-gradient-percent-color-0="#6e0a04"
@@ -251,7 +258,7 @@
            data-chart-library="easypiechart"
            data-after="-150"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-colors="#36a8f7"></div>
     </div>
@@ -262,7 +269,7 @@
            data-chart-library="gauge"
            data-after="-150"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-gauge-generate-gradient="[0,5,10,60,100]"
            data-gauge-gradient-percent-color-0="#6e0a04"
@@ -279,7 +286,7 @@
            data-dimensions="received"
            data-chart-library="easypiechart"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-common-units="system.net.mainhead"
            data-colors="#36a8f7"></div>
@@ -291,7 +298,7 @@
            data-dimensions="sent"
            data-chart-library="easypiechart"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-common-units="system.net.mainhead"
            data-colors="#36a8f7"></div>
@@ -304,7 +311,7 @@
            data-units="%"
            data-easypiechart-max-value="100"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-colors="#36a8f7"></div>
     </div>
@@ -318,7 +325,7 @@
            data-units="%"
            data-easypiechart-max-value="100"
            data-width="100%"
-           data-height="100%"
+           data-height="78px"
            data-points="720"
            data-colors="#36a8f7"></div>
     </div>
