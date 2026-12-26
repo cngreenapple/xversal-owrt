@@ -21,314 +21,334 @@
   </script>
 
   <style>
-    /* Global Styles */
-    body {
-      font-family: 'Arial', sans-serif;
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
       margin: 0;
       padding: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
       background: linear-gradient(to bottom right, #2c3e50, #34495e);
       color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 10px;
+      gap: 8px;
     }
 
-    a {
-      text-decoration: none;
-      color: inherit;
+    a { text-decoration: none; color: inherit; }
+
+    /* ---- top bar ---- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex: 0 0 auto;
+      flex-wrap: wrap;
     }
 
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 20px;
+    .topbar .title {
+      font-size: 15px;
+      font-weight: bold;
+      margin: 0;
+      white-space: nowrap;
     }
 
-    h3 {
-      text-align: center;
-      margin-bottom: 20px;
+    .links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .btn {
       display: inline-block;
       background: #27ae60;
       color: #fff;
-      padding: 5px 10px;
-      margin: 5px;
-      font-size: 16px;
+      padding: 4px 10px;
+      font-size: 12px;
       border: none;
       border-radius: 5px;
       transition: background 0.3s ease;
       cursor: pointer;
+      white-space: nowrap;
     }
 
-    .btn:hover {
-      background: #2ecc71;
-    }
+    .btn:hover { background: #2ecc71; }
 
+    /* ---- charts ---- */
     .charts {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 20px;
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1.5fr 1fr 1fr 1fr 1fr;
+      gap: 8px;
+      align-items: stretch;
     }
 
     .chart {
-      flex: 1 1 30%;
-      padding: 20px;
       background: #2c3e50;
       border-radius: 10px;
+      padding: 6px 4px 2px;
       text-align: center;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
     }
 
-    .chart[data-title]::before {
-      content: attr(data-title);
-      display: block;
-      font-size: 18px;
-      margin-bottom: 10px;
+    .chart .label {
+      font-size: 11px;
       font-weight: bold;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* Slider Styles */
+    .chart .body {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    /* ---- slider ---- */
     .slider-container {
-      margin-top: 30px;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .slider {
-      position: relative;
-      max-width: 100%;
-      border-radius: 10px;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
     }
 
-    .slides {
-      display: none;
-    }
+    .slides { display: none; }
+    .active-slide { display: block; }
 
     .slides img {
-      width: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
       border-radius: 10px;
-    }
-
-    .active-slide {
       display: block;
     }
 
     .nav-buttons {
+      flex: 0 0 auto;
       display: flex;
-      justify-content: space-evenly;
-      margin-top: 10px;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
     }
 
     .nav-buttons button {
       background: #3498db;
       border: none;
-      padding: 10px 20px;
+      padding: 5px 16px;
       color: #fff;
-      font-size: 14px;
+      font-size: 12px;
       border-radius: 5px;
       cursor: pointer;
       transition: background 0.3s ease;
     }
 
-    .nav-buttons button:hover {
-      background: #2980b9;
+    .nav-buttons button:hover { background: #2980b9; }
+
+    .caption {
+      font-size: 13px;
+      min-width: 90px;
+      text-align: center;
     }
 
-    /* Thumbnails */
     .thumbnails {
+      flex: 0 0 auto;
       display: flex;
       justify-content: center;
-      gap: 10px;
-      margin-top: 10px;
+      gap: 6px;
     }
 
     .thumbnail {
-      flex: 1 1 calc(14.28% - 10px);
+      flex: 0 1 90px;
       cursor: pointer;
-      transition: transform 0.3s ease, border 0.3s ease;
+      transition: transform 0.3s ease;
     }
 
     .thumbnail img {
       width: 100%;
-      border-radius: 10px;
+      border-radius: 6px;
       border: 2px solid transparent;
+      display: block;
     }
 
     .thumbnail:hover img,
     .active-thumbnail img {
-      transform: scale(1.1);
+      transform: scale(1.06);
       border-color: #27ae60;
     }
 
-    .caption {
-      text-align: center;
-      margin-top: 10px;
-      font-size: 16px;
+    /* ---- responsive ---- */
+    @media (max-width: 900px) {
+      .charts { grid-template-columns: repeat(4, 1fr); }
+      .chart .label { font-size: 10px; }
     }
 
-    /* Responsive Design */
-    @media (max-width: 768px) {
-      .charts {
-        flex-direction: column;
-      }
-
-      .chart {
-        flex: 1 1 100%;
-      }
-
-      .thumbnail {
-        flex: 1 1 20%;
-      }
+    @media (max-width: 600px) {
+      .charts { grid-template-columns: repeat(2, 1fr); }
+      .thumbnail { flex: 0 1 60px; }
     }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <h3>			<script type='text/javascript'>
-				var dashboard = '<a href="' + window.location.protocol + '//' + window.location.host + ':19999" target="_blank" class="btn">NetData Dashboard</a>';
-				document.write(dashboard);
-			</script></h3>
-<center>
-	   <div data-netdata="net.eth2"
-			data-title="Modem_a"
-			data-chart-library="gauge"
-			data-after="-150"
-			data-width="28%" 
-			data-points="720"
-			data-gauge-generate-gradient="[0,5,10,60,100]"
-			data-gauge-gradient-percent-color-0="#6e0a04"
-			data-gauge-gradient-percent-color-5="#6e0a04"
-			data-gauge-gradient-percent-color-10="#bf7a11"
-			data-gauge-gradient-percent-color-60="#decb00"
-			data-gauge-gradient-percent-color-100="#2ea611"
-			data-colors="#002b49">
-	   </div>
-	   <div data-netdata="net.br-lan"
-			data-title="Lan"
-			data-chart-library="easypiechart"
-			data-after="-150"
-			data-width="18%" 
-			data-points="720"
-			data-colors="#36a8f7">
-	   </div>
-	   <div data-netdata="net.eth3"
-			data-title="Modem_b"
-			data-chart-library="gauge"
-			data-after="-150"
-			data-width="28%" 
-			data-points="720"
-			data-gauge-generate-gradient="[0,5,10,60,100]"
-			data-gauge-gradient-percent-color-0="#6e0a04"
-			data-gauge-gradient-percent-color-5="#6e0a04"
-			data-gauge-gradient-percent-color-10="#bf7a11"
-			data-gauge-gradient-percent-color-60="#decb00"
-			data-gauge-gradient-percent-color-100="#2ea611"
-			data-colors="#002b49">
-	   </div>
-	  <br><br>
-	   <div data-netdata="system.net" 
-			data-dimensions="received" 
-			data-chart-library="easypiechart" 
-			data-title="Net Inbound" 
-			data-width="15%" 
-			data-points="720" 
-			data-common-units="system.net.mainhead"
-			data-colors="#36a8f7">
-	   </div>
-	   <div data-netdata="system.cpu" 
-			data-chart-library="easypiechart" 
-			data-title="CPU" 
-			data-units="%" 
-			data-easypiechart-max-value="100" 
-			data-width="15%" 
-			data-points="720" 
-			data-colors="#36a8f7">
-	   </div>
-	   <div data-netdata="system.ram" 
-			data-dimensions="used|buffers|active|wired" 
-			data-append-options="percentage" 
-			data-chart-library="easypiechart" 
-			data-title="Used RAM" 
-			data-units="%" 
-			data-easypiechart-max-value="100" 
-			data-width="15%" 
-			data-points="720"
-			data-colors="#36a8f7">
-	   </div> 
-	   <div data-netdata="system.net" 
-			data-dimensions="sent" 
-			data-chart-library="easypiechart" 
-			data-title="Net Outbound" 
-			data-width="15%" 
-			data-points="720" 
-			data-common-units="system.net.mainhead"
-			data-colors="#36a8f7">
-	   </div>
 
-    <!-- External Links -->
-    <div id="findipwidget"></div><div class="findiplink" id="findipurl"><a href="http://www.find-ip.net/"</a></div><script defer src="https://api.find-ip.net/widget.js?width=300&region=0&city=1&language=0&browser=1&system=1&"></script>
-    <div style="text-align: center; margin-top: 30px;">
+  <div class="topbar">
+    <h3 class="title">Network Monitor</h3>
+    <div class="links">
+      <a id="netdata-link" class="btn" target="_blank" rel="noopener">NetData Dashboard</a>
+      <a href="https://ipinfo.io/" class="btn" target="_blank" rel="noopener">Check Your IP</a>
+      <a href="https://check-host.net/" class="btn" target="_blank" rel="noopener">Check Host Net</a>
+      <a href="https://speed.cloudflare.com/" class="btn" target="_blank" rel="noopener">Cloudflare Speedtest</a>
+    </div>
+  </div>
 
-      <a href="https://ipinfo.io/" class="btn" target="_blank">Check Your IP</a>
-      <a href="https://check-host.net/" class="btn" target="_blank">Check Host Net</a>
-      <a href="https://speed.cloudflare.com/" class="btn" target="_blank">Cloudflare Speedtest</a>
+  <div class="charts">
+    <div class="chart">
+      <div class="label">Modem A</div>
+      <div class="body" data-netdata="net.eth2"
+           data-chart-library="gauge"
+           data-after="-150"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-gauge-generate-gradient="[0,5,10,60,100]"
+           data-gauge-gradient-percent-color-0="#6e0a04"
+           data-gauge-gradient-percent-color-5="#6e0a04"
+           data-gauge-gradient-percent-color-10="#bf7a11"
+           data-gauge-gradient-percent-color-60="#decb00"
+           data-gauge-gradient-percent-color-100="#2ea611"
+           data-colors="#002b49"></div>
     </div>
 
-    <!-- Slider Section -->
-    <div class="slider-container">
-      <div class="slider">
-        <div class="slides active-slide">
-          <img src="/vnstati/br-lan_vnstat_s.png" alt="Summary">
-        </div>
-        <div class="slides">
-          <img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute">
-        </div>
-        <div class="slides">
-          <img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly">
-        </div>
-        <div class="slides">
-          <img src="/vnstati/br-lan_vnstat_d.png" alt="Daily">
-        </div>
-        <div class="slides">
-          <img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly">
-        </div>
-        <div class="slides">
-          <img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly">
-        </div>
-        <div class="slides">
-          <img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10">
-        </div>
-      </div>
-      <div class="nav-buttons">
-        <button onclick="changeSlide(-1)">&#10094; Prev</button>
-        <button onclick="changeSlide(1)">Next &#10095;</button>
-      </div>
-      <div class="thumbnails">
-        <div class="thumbnail" onclick="setSlide(0)">
-          <img src="/vnstati/br-lan_vnstat_s.png" alt="Summary">
-        </div>
-        <div class="thumbnail" onclick="setSlide(1)">
-          <img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute">
-        </div>
-        <div class="thumbnail" onclick="setSlide(2)">
-          <img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly">
-        </div>
-        <div class="thumbnail" onclick="setSlide(3)">
-          <img src="/vnstati/br-lan_vnstat_d.png" alt="Daily">
-        </div>
-        <div class="thumbnail" onclick="setSlide(4)">
-          <img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly">
-        </div>
-        <div class="thumbnail" onclick="setSlide(5)">
-          <img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly">
-        </div>
-        <div class="thumbnail" onclick="setSlide(6)">
-          <img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10">
-        </div>
-      </div>
+    <div class="chart">
+      <div class="label">LAN</div>
+      <div class="body" data-netdata="net.br-lan"
+           data-chart-library="easypiechart"
+           data-after="-150"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-colors="#36a8f7"></div>
+    </div>
+
+    <div class="chart">
+      <div class="label">Modem B</div>
+      <div class="body" data-netdata="net.eth3"
+           data-chart-library="gauge"
+           data-after="-150"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-gauge-generate-gradient="[0,5,10,60,100]"
+           data-gauge-gradient-percent-color-0="#6e0a04"
+           data-gauge-gradient-percent-color-5="#6e0a04"
+           data-gauge-gradient-percent-color-10="#bf7a11"
+           data-gauge-gradient-percent-color-60="#decb00"
+           data-gauge-gradient-percent-color-100="#2ea611"
+           data-colors="#002b49"></div>
+    </div>
+
+    <div class="chart">
+      <div class="label">Net Inbound</div>
+      <div class="body" data-netdata="system.net"
+           data-dimensions="received"
+           data-chart-library="easypiechart"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-common-units="system.net.mainhead"
+           data-colors="#36a8f7"></div>
+    </div>
+
+    <div class="chart">
+      <div class="label">CPU</div>
+      <div class="body" data-netdata="system.cpu"
+           data-chart-library="easypiechart"
+           data-units="%"
+           data-easypiechart-max-value="100"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-colors="#36a8f7"></div>
+    </div>
+
+    <div class="chart">
+      <div class="label">Used RAM</div>
+      <div class="body" data-netdata="system.ram"
+           data-dimensions="used|buffers|active|wired"
+           data-append-options="percentage"
+           data-chart-library="easypiechart"
+           data-units="%"
+           data-easypiechart-max-value="100"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-colors="#36a8f7"></div>
+    </div>
+
+    <div class="chart">
+      <div class="label">Net Outbound</div>
+      <div class="body" data-netdata="system.net"
+           data-dimensions="sent"
+           data-chart-library="easypiechart"
+           data-width="100%"
+           data-height="100%"
+           data-points="720"
+           data-common-units="system.net.mainhead"
+           data-colors="#36a8f7"></div>
+    </div>
+  </div>
+
+  <div class="slider-container">
+    <div class="slider">
+      <div class="slides active-slide"><img src="/vnstati/br-lan_vnstat_s.png" alt="Summary"></div>
+      <div class="slides"><img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute"></div>
+      <div class="slides"><img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly"></div>
+      <div class="slides"><img src="/vnstati/br-lan_vnstat_d.png" alt="Daily"></div>
+      <div class="slides"><img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly"></div>
+      <div class="slides"><img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly"></div>
+      <div class="slides"><img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10"></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button onclick="changeSlide(-1)">&#10094; Prev</button>
       <div class="caption" id="caption">Summary</div>
+      <button onclick="changeSlide(1)">Next &#10095;</button>
     </div>
-  </main>
+
+    <div class="thumbnails">
+      <div class="thumbnail active-thumbnail" onclick="setSlide(0)"><img src="/vnstati/br-lan_vnstat_s.png" alt="Summary"></div>
+      <div class="thumbnail" onclick="setSlide(1)"><img src="/vnstati/br-lan_vnstat_5.png" alt="5 Minute"></div>
+      <div class="thumbnail" onclick="setSlide(2)"><img src="/vnstati/br-lan_vnstat_h.png" alt="Hourly"></div>
+      <div class="thumbnail" onclick="setSlide(3)"><img src="/vnstati/br-lan_vnstat_d.png" alt="Daily"></div>
+      <div class="thumbnail" onclick="setSlide(4)"><img src="/vnstati/br-lan_vnstat_m.png" alt="Monthly"></div>
+      <div class="thumbnail" onclick="setSlide(5)"><img src="/vnstati/br-lan_vnstat_y.png" alt="Yearly"></div>
+      <div class="thumbnail" onclick="setSlide(6)"><img src="/vnstati/br-lan_vnstat_t.png" alt="Top 10"></div>
+    </div>
+  </div>
 
   <script>
+    document.getElementById('netdata-link').href =
+      window.location.protocol + '//' + window.location.host + ':19999';
+
     let currentIndex = 0;
 
     function changeSlide(n) {
